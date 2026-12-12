@@ -1,13 +1,18 @@
 import { NextRequest } from 'next/server';
-import { afterEach, describe, expect, it } from 'vitest';
-import { clientIpHeaders, visitorIp } from '../server-auth-proxy';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { clientIpHeaders, proxyAndStartSession, visitorIp } from '../server-auth-proxy';
 
-function requestWith(headers: Record<string, string>): NextRequest {
-  return new NextRequest('http://localhost/api/auth/login', { method: 'POST', headers });
+function requestWith(headers: Record<string, string>, body?: unknown): NextRequest {
+  return new NextRequest('http://localhost/api/auth/login', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...headers },
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+  });
 }
 
 afterEach(() => {
   delete process.env.AUTH_PROXY_SECRET;
+  vi.restoreAllMocks();
 });
 
 describe('visitorIp', () => {
@@ -44,5 +49,31 @@ describe('clientIpHeaders', () => {
     process.env.AUTH_PROXY_SECRET = 'segredo';
 
     expect(clientIpHeaders(requestWith({}))).toEqual({});
+  });
+});
+
+describe('proxyAndStartSession', () => {
+  it('grava o JWT no cookie httpOnly e remove o token do JSON retornado ao navegador', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          user: { id: 'u1', name: 'Ana', email: 'ana@test.com' },
+          token: 'jwt-super-secreto',
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      ),
+    );
+
+    const res = await proxyAndStartSession(
+      requestWith({}, { email: 'ana@test.com', password: 'secret' }),
+      '/api/auth/login',
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.cookies.get('token')?.value).toBe('jwt-super-secreto');
+    expect(res.cookies.get('token')?.httpOnly).toBe(true);
+    const body = await res.json();
+    expect(body).toEqual({ user: { id: 'u1', name: 'Ana', email: 'ana@test.com' } });
+    expect(body).not.toHaveProperty('token');
   });
 });

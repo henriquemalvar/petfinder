@@ -6,5 +6,8 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> },
 ): Promise<NextResponse> {
   const { id } = await params;
-  return proxy(`/api/notifications/${id}/read`, { method: "PATCH", requireAuth: true });
+  return proxy(`/api/notifications/${encodeURIComponent(id)}/read`, {
+    method: "PATCH",
+    requireAuth: true,
+  });
 }

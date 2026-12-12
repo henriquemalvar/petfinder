@@ -38,7 +38,7 @@ export interface ApiPost {
   status: PostStatus;
   createdAt: string;
   pet: ApiPet;
-  user: ApiUser;
+  user: Omit<ApiUser, "email"> & { email?: string };
 }
 
 export interface PostsResponse {

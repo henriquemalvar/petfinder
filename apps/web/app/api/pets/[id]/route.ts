@@ -6,5 +6,9 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> },
 ): Promise<NextResponse> {
   const { id } = await params;
-  return proxy(`/api/pets/${id}`, { method: "PUT", body: await request.json() });
+  return proxy(`/api/pets/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    requireAuth: true,
+    body: await request.json(),
+  });
 }

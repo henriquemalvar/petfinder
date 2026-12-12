@@ -7,12 +7,24 @@ interface ContactActionsProps {
   contactPreference?: string | null;
 }
 
-function whatsappUrl(value: string) {
-  return `https://wa.me/${value.replace(/\D/g, "")}`;
+export function normalizeWhatsappUrl(value: string): string | null {
+  const digits = value.replace(/\D/g, "");
+  if (digits.length < 8) return null;
+  const normalized =
+    (digits.length === 10 || digits.length === 11) && !digits.startsWith("55")
+      ? `55${digits}`
+      : digits;
+  return `https://wa.me/${normalized}`;
 }
 
-function instagramUrl(handle: string) {
-  return `https://instagram.com/${handle.trim().replace(/^@/, "")}`;
+export function normalizeInstagramUrl(handle: string): string | null {
+  const cleaned = handle
+    .trim()
+    .replace(/^https?:\/\/(www\.)?instagram\.com\//i, "")
+    .replace(/^@/, "")
+    .replace(/\/.*$/, "");
+  if (!cleaned) return null;
+  return `https://instagram.com/${encodeURIComponent(cleaned)}`;
 }
 
 /**
@@ -23,16 +35,16 @@ function instagramUrl(handle: string) {
  * que existir. Sem nenhum contato, não renderiza nada.
  */
 export function ContactActions({ whatsapp, instagram, contactPreference }: ContactActionsProps) {
-  const hasWhatsapp = Boolean(whatsapp?.trim());
-  const hasInstagram = Boolean(instagram?.trim());
-  if (!hasWhatsapp && !hasInstagram) return null;
+  const waHref = whatsapp ? normalizeWhatsappUrl(whatsapp) : null;
+  const igHref = instagram ? normalizeInstagramUrl(instagram) : null;
+  if (!waHref && !igHref) return null;
 
-  const preferInstagram = contactPreference === "INSTAGRAM" && hasInstagram;
+  const preferInstagram = contactPreference === "INSTAGRAM" && Boolean(igHref);
   const order: ("whatsapp" | "instagram")[] = preferInstagram
-    ? ["instagram", ...(hasWhatsapp ? (["whatsapp"] as const) : [])]
+    ? ["instagram", ...(waHref ? (["whatsapp"] as const) : [])]
     : [
-        ...(hasWhatsapp ? (["whatsapp"] as const) : []),
-        ...(hasInstagram ? (["instagram"] as const) : []),
+        ...(waHref ? (["whatsapp"] as const) : []),
+        ...(igHref ? (["instagram"] as const) : []),
       ];
 
   return (
@@ -42,21 +54,21 @@ export function ContactActions({ whatsapp, instagram, contactPreference }: Conta
         const variant = primary ? "default" : "outline";
         if (channel === "whatsapp") {
           return (
-            <a key="whatsapp" href={whatsappUrl(whatsapp!)} target="_blank" rel="noopener noreferrer">
-              <Button variant={variant} className="rounded-xl">
+            <Button key="whatsapp" asChild variant={variant} className="rounded-xl">
+              <a href={waHref!} target="_blank" rel="noopener noreferrer">
                 <Phone className="mr-2 h-4 w-4" />
                 {primary ? "Contatar dono" : "WhatsApp"}
-              </Button>
-            </a>
+              </a>
+            </Button>
           );
         }
         return (
-          <a key="instagram" href={instagramUrl(instagram!)} target="_blank" rel="noopener noreferrer">
-            <Button variant={variant} className="rounded-xl">
+          <Button key="instagram" asChild variant={variant} className="rounded-xl">
+            <a href={igHref!} target="_blank" rel="noopener noreferrer">
               <Instagram className="mr-2 h-4 w-4" />
               {primary ? "Contatar dono" : "Instagram"}
-            </Button>
-          </a>
+            </a>
+          </Button>
         );
       })}
     </>

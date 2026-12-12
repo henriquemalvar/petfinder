@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { API_URL } from "./utils";
 import type {
@@ -67,11 +68,11 @@ export async function getPosts(filters: PostFilters = {}) {
 }
 
 export async function getPost(id: string) {
-  return apiFetch<ApiPost>(`/api/posts/${id}`);
+  return apiFetch<ApiPost>(`/api/posts/${encodeURIComponent(id)}`);
 }
 
 export async function getComments(postId: string) {
-  return apiFetch<ApiComment[]>(`/api/posts/${postId}/comments`);
+  return apiFetch<ApiComment[]>(`/api/posts/${encodeURIComponent(postId)}/comments`);
 }
 
 export async function login(email: string, password: string) {
@@ -121,7 +122,7 @@ export async function uploadImage(file: File) {
   return res.json() as Promise<{ url: string }>;
 }
 
-export async function getAuthUser(): Promise<ApiUser | null> {
+export const getAuthUser = cache(async (): Promise<ApiUser | null> => {
   try {
     const cookieStore = await cookies();
     const token = cookieStore.get("token")?.value;
@@ -132,10 +133,10 @@ export async function getAuthUser(): Promise<ApiUser | null> {
       Buffer.from(parts[1], "base64url").toString("utf-8"),
     ) as { id?: string };
     if (!payload.id) return null;
-    return await apiFetch<ApiUser>(`/api/users/${payload.id}`);
+    return await apiFetch<ApiUser>(`/api/users/${encodeURIComponent(payload.id)}`);
   } catch {
     return null;
   }
-}
+});
 
 export { ApiError };

@@ -5,11 +5,11 @@ const protectedPaths = ["/post", "/profile"];
 
 export function middleware(request: NextRequest) {
   const token = request.cookies.get("token");
-  const { pathname } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
 
   if (protectedPaths.some((p) => pathname.startsWith(p)) && !token) {
     const loginUrl = new URL("/login", request.url);
-    loginUrl.searchParams.set("redirect", pathname);
+    loginUrl.searchParams.set("redirect", `${pathname}${search}`);
     return NextResponse.redirect(loginUrl);
   }
 

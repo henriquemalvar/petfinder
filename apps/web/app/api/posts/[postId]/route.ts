@@ -6,7 +6,11 @@ export async function PATCH(
   { params }: { params: Promise<{ postId: string }> },
 ): Promise<NextResponse> {
   const { postId } = await params;
-  return proxy(`/api/posts/${postId}`, { method: "PATCH", body: await request.json() });
+  return proxy(`/api/posts/${encodeURIComponent(postId)}`, {
+    method: "PATCH",
+    requireAuth: true,
+    body: await request.json(),
+  });
 }
 
 export async function DELETE(
@@ -14,5 +18,9 @@ export async function DELETE(
   { params }: { params: Promise<{ postId: string }> },
 ): Promise<NextResponse> {
   const { postId } = await params;
-  return proxy(`/api/posts/${postId}`, { method: "DELETE", emptyOn: [200] });
+  return proxy(`/api/posts/${encodeURIComponent(postId)}`, {
+    method: "DELETE",
+    requireAuth: true,
+    emptyOn: [200],
+  });
 }

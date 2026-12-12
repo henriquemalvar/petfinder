@@ -19,17 +19,28 @@ export async function proxyAndStartSession(
   request: NextRequest,
   path: string,
 ): Promise<NextResponse> {
-  const body = await request.json();
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Corpo da requisição inválido." }, { status: 400 });
+  }
+
   const res = await fetch(`${API_URL}${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...clientIpHeaders(request) },
     body: JSON.stringify(body),
   });
-  const data = await res.json();
+  const data = await res.json().catch(() => ({ error: "Resposta inválida do servidor." }));
 
   if (!res.ok) {
     return NextResponse.json(data, { status: res.status });
   }
 
-  return startSession(NextResponse.json(data), data.token);
+  const { token, ...publicData } = data as { token?: string; [key: string]: unknown };
+  if (!token) {
+    return NextResponse.json({ error: "Sessão inválida recebida do servidor." }, { status: 502 });
+  }
+
+  return startSession(NextResponse.json(publicData), token);
 }

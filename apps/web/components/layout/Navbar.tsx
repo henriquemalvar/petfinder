@@ -42,7 +42,7 @@ interface NavbarProps {
 export function Navbar({ user }: NavbarProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const { theme, setTheme } = useTheme();
+  const { resolvedTheme, setTheme } = useTheme();
   const [open, setOpen] = useState(false);
 
   async function handleLogout() {
@@ -56,7 +56,7 @@ export function Navbar({ user }: NavbarProps) {
       <div className="page-container flex h-20 items-center justify-between">
         <PetFinderLogo />
 
-        <nav className="hidden items-center gap-8 md:flex">
+        <nav aria-label="Navegação principal" className="hidden items-center gap-8 md:flex">
           {links.map((link) => (
             <Link
               key={link.href}
@@ -77,7 +77,7 @@ export function Navbar({ user }: NavbarProps) {
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+            onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
             aria-label="Alternar tema"
           >
             <Sun className="h-5 w-5 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
@@ -101,7 +101,7 @@ export function Navbar({ user }: NavbarProps) {
                           alt={user.name}
                           width={32}
                           height={32}
-                          className="object-cover"
+                          className="h-full w-full object-cover"
                         />
                       ) : (
                         getInitials(user.name)
@@ -126,11 +126,9 @@ export function Navbar({ user }: NavbarProps) {
               </DropdownMenu>
             </>
           ) : (
-            <Link href="/login" className="hidden md:block">
-              <Button variant="outline" size="sm">
-                Entrar
-              </Button>
-            </Link>
+            <Button asChild variant="outline" size="sm" className="hidden md:inline-flex">
+              <Link href="/login">Entrar</Link>
+            </Button>
           )}
 
           <Button
@@ -138,7 +136,8 @@ export function Navbar({ user }: NavbarProps) {
             size="icon"
             className="md:hidden"
             onClick={() => setOpen(!open)}
-            aria-label="Abrir menu"
+            aria-label={open ? "Fechar menu" : "Abrir menu"}
+            aria-expanded={open}
           >
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </Button>
@@ -146,7 +145,7 @@ export function Navbar({ user }: NavbarProps) {
       </div>
 
       {open && (
-        <nav className="border-t border-border/50 px-4 py-4 md:hidden">
+        <nav aria-label="Menu móvel" className="border-t border-border/50 px-4 py-4 md:hidden">
           <div className="flex flex-col gap-3">
             {links.map((link) => (
               <Link
@@ -165,11 +164,11 @@ export function Navbar({ user }: NavbarProps) {
             ))}
             {user ? (
               <>
-                <Link href="/profile" onClick={() => setOpen(false)}>
-                  <Button variant="outline" size="sm" className="w-full">
+                <Button asChild variant="outline" size="sm" className="w-full">
+                  <Link href="/profile" onClick={() => setOpen(false)}>
                     Meu perfil
-                  </Button>
-                </Link>
+                  </Link>
+                </Button>
                 <Button
                   variant="ghost"
                   size="sm"
@@ -183,11 +182,11 @@ export function Navbar({ user }: NavbarProps) {
                 </Button>
               </>
             ) : (
-              <Link href="/login" onClick={() => setOpen(false)}>
-                <Button variant="outline" size="sm" className="w-full">
+              <Button asChild variant="outline" size="sm" className="w-full">
+                <Link href="/login" onClick={() => setOpen(false)}>
                   Entrar
-                </Button>
-              </Link>
+                </Link>
+              </Button>
             )}
           </div>
         </nav>

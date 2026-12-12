@@ -6,8 +6,9 @@ export async function POST(
   { params }: { params: Promise<{ postId: string }> },
 ): Promise<NextResponse> {
   const { postId } = await params;
-  return proxy(`/api/posts/${postId}/comments`, {
+  return proxy(`/api/posts/${encodeURIComponent(postId)}/comments`, {
     method: "POST",
+    requireAuth: true,
     body: await request.json(),
   });
 }
