@@ -6,9 +6,9 @@ export const metadata: Metadata = {
   description: "Quais dados o PetFinder coleta, por que coleta e como excluí-los.",
 };
 
-const CONTACT_EMAIL = "PREENCHER_EMAIL_DE_CONTATO";
+const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() || null;
 
-const LAST_UPDATE = "28 de agosto de 2026";
+const LAST_UPDATE = "12 de dezembro de 2026";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -65,9 +65,9 @@ export default function PrivacidadePage() {
 
       <Section title="Serviços de terceiros">
         <p>As imagens são hospedadas no Cloudinary. O login social usa o Google Identity
-          Services. O mapa usa camadas da CARTO sobre dados do OpenStreetMap. Esses serviços
-          recebem apenas o necessário para funcionar e seguem as próprias políticas de
-          privacidade.</p>
+          Services. O mapa usa tiles vetoriais do OpenFreeMap sobre dados do OpenStreetMap.
+          Esses serviços recebem apenas o necessário para funcionar e seguem as próprias
+          políticas de privacidade.</p>
       </Section>
 
       <Section title="Cookies">
@@ -87,9 +87,29 @@ export default function PrivacidadePage() {
       </Section>
 
       <Section title="Contato">
-        <p>Dúvidas sobre esta política ou sobre seus dados podem ser enviadas para
-          {" "}
-          <span className="font-medium text-foreground">{CONTACT_EMAIL}</span>.</p>
+        {CONTACT_EMAIL ? (
+          <p>
+            Dúvidas sobre esta política ou sobre seus dados podem ser enviadas para{" "}
+            <a href={`mailto:${CONTACT_EMAIL}`} className="font-medium text-primary hover:underline">
+              {CONTACT_EMAIL}
+            </a>
+            .
+          </p>
+        ) : (
+          <p>
+            Dúvidas sobre esta política ou sobre seus dados podem ser enviadas pelo site do
+            mantenedor em{" "}
+            <a
+              href="https://www.henriquemalvar.dev"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-primary hover:underline"
+            >
+              henriquemalvar.dev
+            </a>
+            .
+          </p>
+        )}
       </Section>
     </div>
   );

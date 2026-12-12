@@ -35,6 +35,7 @@
   --color-info: var(--info);
   --color-on-tertiary: var(--on-tertiary);
   --color-on-warning: var(--on-warning);
+  --color-on-success: var(--on-success);
   --color-on-info: var(--on-info);
   --font-sans: var(--font-body);
   --font-display: var(--font-display);
