@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { formatPetType } from "@/lib/utils";
 import { clientUpload } from "@/lib/client-api";
 import { UploadTooLarge } from "@/lib/image-upload";
 import type { ApiPost, PetGender, PetSize, PostType } from "@/lib/types";
@@ -43,7 +44,7 @@ export function EditAnnouncementDialog({
   const [content, setContent] = useState(post.content);
   const [pet, setPet] = useState({
     name: post.pet.name,
-    type: post.pet.type,
+    type: formatPetType(post.pet.type),
     breed: post.pet.breed,
     age: post.pet.age,
     gender: post.pet.gender,

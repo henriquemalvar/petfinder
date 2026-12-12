@@ -1,5 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { buildQuery, safeRedirect } from "../utils";
+import { buildQuery, formatPetType, safeRedirect } from "../utils";
+
+describe("formatPetType", () => {
+  it("traduz espécies em inglês do seed para português", () => {
+    expect(formatPetType("DOG")).toBe("Cachorro");
+    expect(formatPetType("cat")).toBe("Gato");
+    expect(formatPetType("BIRD")).toBe("Pássaro");
+  });
+
+  it("preserva espécies já em português ou personalizadas", () => {
+    expect(formatPetType("Cachorro")).toBe("Cachorro");
+    expect(formatPetType("Coelho")).toBe("Coelho");
+  });
+});
 
 describe("safeRedirect", () => {
   it("aceita rotas internas com query string", () => {
