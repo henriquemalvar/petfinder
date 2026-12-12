@@ -1,3 +1,4 @@
+import { PetGender, PetSize } from '@prisma/client';
 import { z } from 'zod';
 
 export const postTypeEnum = z.enum(['LOST', 'FOUND', 'ADOPTION']);
@@ -5,8 +6,8 @@ export const postStatusEnum = z.enum(['ACTIVE', 'RESOLVED', 'CANCELED']);
 
 export const createPostSchema = z.object({
   body: z.object({
-    title: z.string().min(3, 'Título deve ter no mínimo 3 caracteres'),
-    content: z.string().min(10, 'Conteúdo deve ter no mínimo 10 caracteres'),
+    title: z.string().trim().min(3, 'Título deve ter no mínimo 3 caracteres').max(160),
+    content: z.string().trim().min(10, 'Conteúdo deve ter no mínimo 10 caracteres').max(5000),
     petId: z.string().uuid('ID de pet inválido'),
     type: postTypeEnum,
     status: postStatusEnum.optional().default('ACTIVE')
@@ -14,7 +15,32 @@ export const createPostSchema = z.object({
 });
 
 export const updatePostSchema = z.object({
-  body: createPostSchema.shape.body.partial()
+  body: createPostSchema.shape.body.omit({ petId: true }).partial()
+});
+
+const optionalQueryString = z.preprocess(
+  (v) => (v === '' ? undefined : v),
+  z.string().trim().max(200).optional()
+);
+
+const optionalPositiveInt = z.preprocess(
+  (v) => (v === '' || v === undefined ? undefined : Number(v)),
+  z.number().int().positive().optional()
+);
+
+export const listPostsQuerySchema = z.object({
+  query: z.object({
+    type: z.preprocess((v) => (v === '' ? undefined : v), postTypeEnum.optional()),
+    status: z.preprocess((v) => (v === '' ? undefined : v), postStatusEnum.optional()),
+    location: optionalQueryString,
+    petType: optionalQueryString,
+    petGender: z.preprocess((v) => (v === '' ? undefined : v), z.nativeEnum(PetGender).optional()),
+    petSize: z.preprocess((v) => (v === '' ? undefined : v), z.nativeEnum(PetSize).optional()),
+    userId: z.preprocess((v) => (v === '' ? undefined : v), z.string().uuid('ID de usuário inválido').optional()),
+    search: optionalQueryString,
+    page: optionalPositiveInt,
+    limit: optionalPositiveInt
+  })
 });
 
 export const postIdParamSchema = z.object({
@@ -36,4 +62,5 @@ export const petIdParamSchema = z.object({
 });
 
 export type CreatePostInput = z.infer<typeof createPostSchema>['body'];
-export type UpdatePostInput = z.infer<typeof updatePostSchema>['body']; 
+export type UpdatePostInput = z.infer<typeof updatePostSchema>['body'];
+export type ListPostsQueryInput = z.infer<typeof listPostsQuerySchema>['query'];

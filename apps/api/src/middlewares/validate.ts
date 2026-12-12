@@ -12,7 +12,13 @@ export const validate = (schema: AnyZodObject) => (
       body: req.body,
       params: req.params,
       query: req.query
-    }).then(() => {
+    }).then((parsed) => {
+      if (parsed.body !== undefined) {
+        req.body = parsed.body;
+      }
+      if (parsed.query !== undefined) {
+        res.locals.validatedQuery = parsed.query;
+      }
       next();
     }).catch((error) => {
       if (error instanceof ZodError) {

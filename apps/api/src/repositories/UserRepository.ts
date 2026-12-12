@@ -29,6 +29,12 @@ export class UserRepository implements IRepository<User> {
     });
   }
 
+  async findByGoogleId(googleId: string): Promise<User | null> {
+    return this.prisma.user.findUnique({
+      where: { googleId }
+    });
+  }
+
   async findPublicById(id: string): Promise<AuthenticatedUser | null> {
     return this.prisma.user.findUnique({
       where: { id },

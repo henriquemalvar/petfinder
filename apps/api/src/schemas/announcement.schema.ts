@@ -14,7 +14,11 @@ export const createAnnouncementSchema = z.object({
       age: z.string().min(1),
       gender: z.nativeEnum(PetGender),
       size: z.nativeEnum(PetSize),
-      image: z.string().url().optional(),
+      image: z
+        .string()
+        .url('URL inválida')
+        .refine((val) => val.startsWith('http://') || val.startsWith('https://'), 'URL deve usar http ou https')
+        .optional(),
       description: z.string().min(10),
       castrated: z.boolean(),
       vaccinated: z.boolean(),

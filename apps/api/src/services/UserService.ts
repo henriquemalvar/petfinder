@@ -20,7 +20,8 @@ export class UserService {
   }
 
   async create(data: CreateUserDTO): Promise<UserResponse> {
-    const userExists = await this.repository.findByEmail(data.email);
+    const email = data.email.trim().toLowerCase();
+    const userExists = await this.repository.findByEmail(email);
 
     if (userExists) {
       throw new AppError('Email já está em uso', 409);
@@ -29,6 +30,7 @@ export class UserService {
     const hashedPassword = await bcrypt.hash(data.password, 10);
     const user = await this.repository.create({
       ...data,
+      email,
       password: hashedPassword
     });
 
@@ -36,7 +38,11 @@ export class UserService {
     return userWithoutPassword;
   }
 
-  async findById(id: string): Promise<UserResponse> {
+  async findById(id: string, requesterId?: string): Promise<UserResponse> {
+    if (requesterId && id !== requesterId) {
+      throw new AppError('Você não tem permissão para acessar esta conta', StatusCodes.FORBIDDEN);
+    }
+
     const user = await this.repository.findById(id);
 
     if (!user) {
@@ -58,18 +64,19 @@ export class UserService {
       throw new AppError('Usuário não encontrado', StatusCodes.NOT_FOUND);
     }
 
-    if (data.email) {
-      const userWithEmail = await this.repository.findByEmail(data.email);
+    const updateData: UpdateUserDTO = { ...data };
+    delete updateData.password;
+    delete updateData.googleId;
+
+    if (updateData.email) {
+      updateData.email = updateData.email.trim().toLowerCase();
+      const userWithEmail = await this.repository.findByEmail(updateData.email);
       if (userWithEmail && userWithEmail.id !== id) {
         throw new AppError('Email já está em uso', StatusCodes.CONFLICT);
       }
     }
 
-    if (data.password) {
-      data.password = await bcrypt.hash(data.password, 10);
-    }
-
-    const updatedUser = await this.repository.update(id, data);
+    const updatedUser = await this.repository.update(id, updateData);
     const { password, ...userWithoutPassword } = updatedUser;
     return userWithoutPassword;
   }

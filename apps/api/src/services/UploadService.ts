@@ -9,6 +9,7 @@ export class UploadService {
           {
             folder: 'petfinder',
             resource_type: 'image',
+            allowed_formats: ['jpg', 'jpeg', 'png', 'webp', 'gif'],
             transformation: [{ width: 1000, height: 1000, crop: 'limit' }]
           },
           (error, uploaded) => {

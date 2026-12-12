@@ -32,7 +32,7 @@ export class UserController {
   findById = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const id = String(req.params.id);
-      const user = await this.userService.findById(id);
+      const user = await this.userService.findById(id, req.user.id);
       res.status(StatusCodes.OK).json(user);
     } catch (error) {
       next(error);

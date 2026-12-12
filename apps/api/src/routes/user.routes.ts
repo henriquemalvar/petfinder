@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { UserController } from '../controllers/UserController';
 import { validate } from '../middlewares/validate';
 import { lockDemoAccount, lockDemoCredentials } from '../middlewares/demoAccount';
-import { changePasswordSchema, createUserSchema, updateUserSchema } from '../schemas/user.schema';
+import { changePasswordSchema, updateUserSchema } from '../schemas/user.schema';
 
 const router = Router();
 const userController = new UserController();
@@ -44,97 +44,11 @@ router.post('/change-password', lockDemoAccount, validate(changePasswordSchema),
 
 /**
  * @swagger
- * /api/users:
- *   post:
- *     tags:
- *       - Usuários
- *     summary: Cria um novo usuário
- *     security:
- *       - bearerAuth: []
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             required:
- *               - name
- *               - email
- *               - password
- *             properties:
- *               name:
- *                 type: string
- *                 example: João Silva
- *               email:
- *                 type: string
- *                 format: email
- *                 example: joao@email.com
- *               password:
- *                 type: string
- *                 format: password
- *                 example: "123456"
- *               whatsapp:
- *                 type: string
- *                 example: "11999999999"
- *               instagram:
- *                 type: string
- *                 example: "@joaosilva"
- *               contactPreference:
- *                 type: string
- *                 enum: [WHATSAPP, INSTAGRAM]
- *                 example: "WHATSAPP"
- *               avatar:
- *                 type: string
- *                 example: "https://exemplo.com/avatar.jpg"
- *     responses:
- *       201:
- *         description: Usuário criado com sucesso
- *       400:
- *         description: Dados inválidos
- *       401:
- *         description: Não autorizado
- */
-router.post('/', validate(createUserSchema), userController.create);
-
-/**
- * @swagger
- * /api/users:
- *   get:
- *     tags:
- *       - Usuários
- *     summary: Lista todos os usuários
- *     security:
- *       - bearerAuth: []
- *     responses:
- *       200:
- *         description: Lista de usuários
- *         content:
- *           application/json:
- *             schema:
- *               type: array
- *               items:
- *                 type: object
- *                 properties:
- *                   id:
- *                     type: string
- *                   name:
- *                     type: string
- *                   email:
- *                     type: string
- *                   avatar:
- *                     type: string
- *       401:
- *         description: Não autorizado
- */
-router.get('/', userController.findAll);
-
-/**
- * @swagger
  * /api/users/{id}:
  *   get:
  *     tags:
  *       - Usuários
- *     summary: Busca um usuário pelo ID
+ *     summary: Busca os dados da própria conta pelo ID
  *     security:
  *       - bearerAuth: []
  *     parameters:
@@ -148,6 +62,8 @@ router.get('/', userController.findAll);
  *         description: Usuário encontrado
  *       401:
  *         description: Não autorizado
+ *       403:
+ *         description: Acesso negado à conta de outro usuário
  *       404:
  *         description: Usuário não encontrado
  */
