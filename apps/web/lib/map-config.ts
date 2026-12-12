@@ -1,14 +1,6 @@
 import type { PostType } from "./types";
 import { pinIconSvg } from "./map-icons";
 
-export const CITY_COORDS: Record<string, [number, number]> = {
-  "São Paulo": [-23.5505, -46.6333],
-  "Rio de Janeiro": [-22.9068, -43.1729],
-  "Belo Horizonte": [-19.9167, -43.9345],
-  Curitiba: [-25.4284, -49.2733],
-  Salvador: [-12.9714, -38.5014],
-};
-
 export const MAP_STYLES = {
   light: "https://tiles.openfreemap.org/styles/positron",
   dark: "https://tiles.openfreemap.org/styles/dark",

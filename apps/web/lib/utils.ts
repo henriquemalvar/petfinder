@@ -43,9 +43,17 @@ export const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3333
  */
 export function safeRedirect(target: string | null | undefined, fallback = "/") {
   if (!target) return fallback;
-  if (!target.startsWith("/")) return fallback;
-  if (target.startsWith("//") || target.startsWith("/\\")) return fallback;
-  return target;
+  const trimmed = target.trim();
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.startsWith("/\\")) {
+    return fallback;
+  }
+  try {
+    const parsed = new URL(trimmed, "http://localhost");
+    if (parsed.origin !== "http://localhost") return fallback;
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch {
+    return fallback;
+  }
 }
 
 export function buildQuery(params: Record<string, string | number | undefined>) {
