@@ -1,6 +1,7 @@
 import { Post } from '@prisma/client';
 import { StatusCodes } from 'http-status-codes';
 import { AppError } from '../errors/AppError';
+import { PetRepository } from '../repositories/PetRepository';
 import { PostRepository } from '../repositories/PostRepository';
 import { UserRepository } from '../repositories/UserRepository';
 import { CreatePostDTO, Paginated, Pagination, PostFilters, UpdatePostDTO } from '../types';
@@ -10,15 +11,18 @@ export class PostService {
   private repository: PostRepository;
   private notificationService: NotificationService;
   private userRepository: UserRepository;
+  private petRepository: PetRepository;
 
   constructor(
     repository: PostRepository = new PostRepository(),
     notificationService: NotificationService = new NotificationService(),
-    userRepository: UserRepository = new UserRepository()
+    userRepository: UserRepository = new UserRepository(),
+    petRepository: PetRepository = new PetRepository()
   ) {
     this.repository = repository;
     this.notificationService = notificationService;
     this.userRepository = userRepository;
+    this.petRepository = petRepository;
   }
 
   async findAll(pagination?: Pagination): Promise<Paginated<Post>> {
@@ -40,9 +44,18 @@ export class PostService {
   }
 
   async create(data: CreatePostDTO): Promise<Post> {
+    if (data.petId) {
+      const pet = await this.petRepository.findById(data.petId);
+      if (!pet) {
+        throw new AppError('Pet não encontrado', StatusCodes.NOT_FOUND);
+      }
+      if (pet.userId !== data.userId) {
+        throw new AppError('Você não tem permissão para publicar um anúncio para este pet', StatusCodes.FORBIDDEN);
+      }
+    }
+
     const post = await this.repository.create(data);
-    // Fire-and-forget: notificar não pode falhar a criação do post.
-    void this.notificationService.notifyNearbyUsers(post.id);
+    await this.notificationService.notifyNearbyUsers(post.id);
     return post;
   }
 

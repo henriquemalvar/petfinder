@@ -1,5 +1,5 @@
+import 'dotenv/config';
 import cors from 'cors';
-import dotenv from 'dotenv';
 import express, { Request, Response } from 'express';
 import helmet from 'helmet';
 import morgan from 'morgan';
@@ -8,8 +8,6 @@ import routes from './routes';
 import { errorHandler } from './middlewares/errorHandler';
 import { validateEnv } from './config/env';
 
-// Configuração das variáveis de ambiente
-dotenv.config();
 validateEnv();
 
 const app = express();

@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { PostController } from '../controllers/PostController';
 import { authMiddleware } from '../middlewares/auth';
 import { validate } from '../middlewares/validate';
-import { createPostSchema, updatePostSchema } from '../schemas/post.schema';
+import { createPostSchema, listPostsQuerySchema, updatePostSchema } from '../schemas/post.schema';
 
 const router = Router();
 const postController = new PostController();
@@ -112,7 +112,7 @@ router.post('/', authMiddleware, validate(createPostSchema), postController.crea
  *                 totalPages:
  *                   type: integer
  */
-router.get('/', postController.findAllWithFilters);
+router.get('/', validate(listPostsQuerySchema), postController.findAllWithFilters);
 
 /**
  * @swagger

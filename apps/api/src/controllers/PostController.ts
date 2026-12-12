@@ -37,17 +37,18 @@ export class PostController {
 
   findAllWithFilters = async (req: Request, res: Response, next: NextFunction) => {
     try {
+      const validated = (res.locals.validatedQuery ?? req.query) as PostFilters;
       const filters: PostFilters = {
-        type: req.query.type as any,
-        status: req.query.status as any,
-        location: req.query.location as string,
-        petType: req.query.petType as string,
-        petGender: req.query.petGender as any,
-        petSize: req.query.petSize as any,
-        userId: req.query.userId as string,
-        search: req.query.search as string,
-        page: req.query.page ? Number(req.query.page) : undefined,
-        limit: req.query.limit ? Number(req.query.limit) : undefined
+        type: validated.type,
+        status: validated.status,
+        location: validated.location,
+        petType: validated.petType,
+        petGender: validated.petGender,
+        petSize: validated.petSize,
+        userId: validated.userId,
+        search: validated.search,
+        page: validated.page ? Number(validated.page) : undefined,
+        limit: validated.limit ? Number(validated.limit) : undefined
       };
 
       const result = await this.postService.findAllWithFilters(filters);

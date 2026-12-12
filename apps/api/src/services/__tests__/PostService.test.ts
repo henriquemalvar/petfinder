@@ -10,8 +10,15 @@ function buildDeps() {
     delete: vi.fn(async () => undefined),
   };
   const notificationService = { notifyNearbyUsers: vi.fn(async () => undefined) };
-  const service = new PostService(repository as any, notificationService as any);
-  return { service, repository, notificationService };
+  const userRepository = { findById: vi.fn() };
+  const petRepository = { findById: vi.fn() };
+  const service = new PostService(
+    repository as any,
+    notificationService as any,
+    userRepository as any,
+    petRepository as any,
+  );
+  return { service, repository, notificationService, petRepository };
 }
 
 describe('PostService ownership', () => {
@@ -49,6 +56,27 @@ describe('PostService ownership', () => {
 
     await expect(service.update('missing', {} as any, 'owner')).rejects.toBeInstanceOf(AppError);
     await expect(service.update('missing', {} as any, 'owner')).rejects.toMatchObject({ statusCode: 404 });
+  });
+  it('impede criar post referenciando pet de outro usuário', async () => {
+    const { service, repository, petRepository } = buildDeps();
+    petRepository.findById.mockResolvedValue({ id: 'pet-1', userId: 'owner' });
+
+    await expect(
+      service.create({ title: 'Rex', petId: 'pet-1', userId: 'attacker' } as any)
+    ).rejects.toMatchObject({ statusCode: 403 });
+
+    expect(repository.create).not.toHaveBeenCalled();
+  });
+
+  it('retorna 404 ao criar post para pet inexistente', async () => {
+    const { service, repository, petRepository } = buildDeps();
+    petRepository.findById.mockResolvedValue(null);
+
+    await expect(
+      service.create({ title: 'Rex', petId: 'missing-pet', userId: 'owner' } as any)
+    ).rejects.toMatchObject({ statusCode: 404 });
+
+    expect(repository.create).not.toHaveBeenCalled();
   });
 });
 

@@ -16,7 +16,16 @@ export class AnnouncementService {
   }
 
   async create(userId: string, data: CreateAnnouncementInput): Promise<CreatedAnnouncement> {
-    const { type, pet, title, content, whatsapp, instagram, contactPreference } = data;
+    const {
+      type,
+      pet,
+      title,
+      content,
+      whatsapp,
+      instagram,
+      contactPreference,
+      sharePhonePublicly,
+    } = data;
 
     const defaultTitles: Record<PostType, string> = {
       LOST: `${pet.name} desapareceu`,
@@ -30,8 +39,9 @@ export class AnnouncementService {
       ADOPTION: `${pet.description}. Procura um lar amoroso e responsável.`,
     };
 
+    const shouldSharePhone = sharePhonePublicly !== false;
     const contact: Prisma.UserUpdateInput = {
-      ...(whatsapp && { whatsapp }),
+      ...(whatsapp && shouldSharePhone && { whatsapp }),
       ...(instagram && { instagram }),
       ...(contactPreference && { contactPreference }),
     };
@@ -64,8 +74,7 @@ export class AnnouncementService {
       },
     });
 
-    // Fire-and-forget: notificar não pode falhar a criação do anúncio.
-    void this.notificationService.notifyNearbyUsers(result.id);
+    await this.notificationService.notifyNearbyUsers(result.id);
     return result;
   }
 }

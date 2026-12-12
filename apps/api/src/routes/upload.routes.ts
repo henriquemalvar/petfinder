@@ -1,7 +1,6 @@
 import { Router } from 'express';
 import { upload } from '../config/cloudinary';
 import { UploadController } from '../controllers/UploadController';
-import { authMiddleware } from '../middlewares/auth';
 
 const router = Router();
 const uploadController = new UploadController();
@@ -43,6 +42,6 @@ const uploadController = new UploadController();
  *       401:
  *         description: Não autorizado
  */
-router.post('/', authMiddleware, upload.single('file'), uploadController.upload);
+router.post('/', upload.single('file'), uploadController.upload);
 
 export default router;
