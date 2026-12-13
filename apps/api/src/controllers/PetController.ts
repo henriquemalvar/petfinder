@@ -27,7 +27,7 @@ export class PetController {
 
   findAll = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const pets = await this.petService.findAll({
+      const pets = await this.petService.findByUserId(req.user.id, {
         page: req.query.page ? Number(req.query.page) : undefined,
         limit: req.query.limit ? Number(req.query.limit) : undefined,
       });
@@ -41,7 +41,7 @@ export class PetController {
   findById = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const id = String(req.params.id);
-      const pet = await this.petService.findById(id);
+      const pet = await this.petService.findById(id, req.user.id);
       res.status(StatusCodes.OK).json(pet);
     } catch (error) {
       next(error);
