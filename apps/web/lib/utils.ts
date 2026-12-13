@@ -12,6 +12,17 @@ export const POST_TYPE_LABEL: Record<PostType, string> = {
   ADOPTION: "Adoção",
 };
 
+const PET_TYPE_LABEL: Record<string, string> = {
+  DOG: "Cachorro",
+  CAT: "Gato",
+  BIRD: "Pássaro",
+};
+
+export function formatPetType(type: string): string {
+  const normalized = type.trim();
+  return PET_TYPE_LABEL[normalized.toUpperCase()] ?? normalized;
+}
+
 export const POST_TYPE_COLORS: Record<PostType, string> = {
   LOST: "bg-warning text-on-warning border-transparent",
   FOUND: "bg-info text-on-info border-transparent",
@@ -43,9 +54,17 @@ export const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3333
  */
 export function safeRedirect(target: string | null | undefined, fallback = "/") {
   if (!target) return fallback;
-  if (!target.startsWith("/")) return fallback;
-  if (target.startsWith("//") || target.startsWith("/\\")) return fallback;
-  return target;
+  const trimmed = target.trim();
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.startsWith("/\\")) {
+    return fallback;
+  }
+  try {
+    const parsed = new URL(trimmed, "http://localhost");
+    if (parsed.origin !== "http://localhost") return fallback;
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch {
+    return fallback;
+  }
 }
 
 export function buildQuery(params: Record<string, string | number | undefined>) {

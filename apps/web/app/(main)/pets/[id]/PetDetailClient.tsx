@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Share2, MapPin, CheckCircle2, XCircle, User } from "lucide-react";
 import type { ApiComment, ApiPost, PetGender, PetSize } from "@/lib/types";
-import { formatDate, POST_TYPE_LABEL } from "@/lib/utils";
+import { formatDate, formatPetType, POST_TYPE_LABEL } from "@/lib/utils";
 import { StatusChip } from "@/components/pets/StatusChip";
 import { ContactActions } from "@/components/pets/ContactActions";
 import { MapWrapper } from "@/components/map/MapWrapper";
@@ -131,7 +131,7 @@ export function PetDetailClient({ post, initialComments }: PetDetailClientProps)
           <StatusChip type={post.type} pulse={!inactive && post.type === "LOST"} />
           <h1 className="mt-4 text-3xl font-bold md:text-4xl">{post.pet.name}</h1>
           <p className="mt-2 text-muted-foreground">
-            {post.pet.type} · {post.pet.breed} · {post.pet.age} · {POST_TYPE_LABEL[post.type]}
+            {formatPetType(post.pet.type)} · {post.pet.breed} · {post.pet.age} · {POST_TYPE_LABEL[post.type]}
           </p>
           <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
             <span>Publicado em {formatDate(post.createdAt)}</span>

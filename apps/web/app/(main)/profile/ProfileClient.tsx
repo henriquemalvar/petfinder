@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Camera } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -10,11 +12,15 @@ import { Label } from "@/components/ui/label";
 import { MyAnnouncementCard } from "@/components/pets/MyAnnouncementCard";
 import { AccountSecurity } from "@/components/profile/AccountSecurity";
 import { clientUpload } from "@/lib/client-api";
-import type { ApiPost, ApiUser } from "@/lib/types";
+import { UploadTooLarge } from "@/lib/image-upload";
+import type { ApiPost, ApiUser, PostsResponse } from "@/lib/types";
 
 interface ProfileClientProps {
   user: ApiUser;
-  posts: ApiPost[];
+  initialPosts: ApiPost[];
+  initialTotal: number;
+  initialTotalPages: number;
+  pageSize: number;
 }
 
 function getInitials(name: string) {
@@ -26,7 +32,14 @@ function getInitials(name: string) {
     .slice(0, 2);
 }
 
-export function ProfileClient({ user, posts }: ProfileClientProps) {
+export function ProfileClient({
+  user,
+  initialPosts,
+  initialTotal,
+  initialTotalPages,
+  pageSize,
+}: ProfileClientProps) {
+  const router = useRouter();
   const [name, setName] = useState(user.name);
   const [whatsapp, setWhatsapp] = useState(user.whatsapp ?? "");
   const [instagram, setInstagram] = useState(user.instagram ?? "");
@@ -37,6 +50,43 @@ export function ProfileClient({ user, posts }: ProfileClientProps) {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
 
+  const [posts, setPosts] = useState<ApiPost[]>(initialPosts);
+  const [total, setTotal] = useState(initialTotal);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(initialTotalPages);
+  const [loadingMore, setLoadingMore] = useState(false);
+
+  useEffect(() => {
+    setPosts(initialPosts);
+    setTotal(initialTotal);
+    setTotalPages(initialTotalPages);
+    setPage(1);
+  }, [initialPosts, initialTotal, initialTotalPages]);
+
+  async function handleLoadMore() {
+    const nextPage = page + 1;
+    setLoadingMore(true);
+    try {
+      const res = await fetch(
+        `/api/posts?userId=${encodeURIComponent(user.id)}&page=${nextPage}&limit=${pageSize}`,
+      );
+      if (!res.ok) throw new Error();
+      const data = (await res.json()) as PostsResponse;
+      setPosts((prev) => {
+        const seen = new Set(prev.map((p) => p.id));
+        const incoming = (data.posts ?? []).filter((p) => !seen.has(p.id));
+        return [...prev, ...incoming];
+      });
+      setTotal(data.total ?? total);
+      setTotalPages(data.totalPages ?? totalPages);
+      setPage(nextPage);
+    } catch {
+      toast.error("Não foi possível carregar mais anúncios.");
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
   async function handleAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -44,9 +94,9 @@ export function ProfileClient({ user, posts }: ProfileClientProps) {
     try {
       const { url } = await clientUpload(file);
       setAvatar(url);
-      toast.success("Foto atualizada!");
-    } catch {
-      toast.error("Erro ao enviar foto");
+      toast.success("Foto enviada! Clique em Salvar alterações para confirmar.");
+    } catch (error) {
+      toast.error(error instanceof UploadTooLarge ? error.message : "Erro ao enviar foto");
     } finally {
       setUploading(false);
     }
@@ -62,13 +112,14 @@ export function ProfileClient({ user, posts }: ProfileClientProps) {
       const payload: Record<string, string> = { name, whatsapp, instagram, contactPreference };
       if (avatar) payload.avatar = avatar;
 
-      const res = await fetch(`/api/users/${user.id}`, {
+      const res = await fetch(`/api/users/${encodeURIComponent(user.id)}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
       if (!res.ok) throw new Error();
       toast.success("Perfil atualizado!");
+      router.refresh();
     } catch {
       toast.error("Erro ao salvar perfil");
     } finally {
@@ -92,7 +143,7 @@ export function ProfileClient({ user, posts }: ProfileClientProps) {
                     alt={name}
                     width={96}
                     height={96}
-                    className="object-cover"
+                    className="h-full w-full object-cover"
                   />
                 ) : (
                   getInitials(name)
@@ -110,7 +161,7 @@ export function ProfileClient({ user, posts }: ProfileClientProps) {
                 <input
                   id="avatar-upload"
                   type="file"
-                  accept="image/*"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
                   className="sr-only"
                   onChange={handleAvatarChange}
                   disabled={uploading}
@@ -139,7 +190,7 @@ export function ProfileClient({ user, posts }: ProfileClientProps) {
                 id="whatsapp"
                 value={whatsapp}
                 onChange={(e) => setWhatsapp(e.target.value)}
-                placeholder="11999999999"
+                placeholder="31999999999"
               />
             </div>
             <div className="space-y-1.5">
@@ -166,7 +217,7 @@ export function ProfileClient({ user, posts }: ProfileClientProps) {
                 Aparece como botão principal na página do seu anúncio.
               </p>
             </div>
-            <Button type="submit" className="w-full" disabled={saving}>
+            <Button type="submit" className="w-full" disabled={saving || uploading}>
               {saving ? "Salvando..." : "Salvar alterações"}
             </Button>
           </form>
@@ -176,9 +227,9 @@ export function ProfileClient({ user, posts }: ProfileClientProps) {
         <div>
           <h2 className="mb-4 text-lg font-semibold">
             Meus anúncios
-            {posts.length > 0 && (
+            {total > 0 && (
               <span className="ml-2 text-sm font-normal text-muted-foreground">
-                ({posts.length})
+                ({total})
               </span>
             )}
           </h2>
@@ -187,19 +238,33 @@ export function ProfileClient({ user, posts }: ProfileClientProps) {
               <p className="text-muted-foreground">
                 Você ainda não publicou nenhum anúncio.
               </p>
-              <a
+              <Link
                 href="/post"
                 className="mt-4 inline-block text-sm font-medium text-primary hover:underline"
               >
                 Publicar agora
-              </a>
+              </Link>
             </div>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {posts.map((post) => (
-                <MyAnnouncementCard key={post.id} post={post} />
-              ))}
-            </div>
+            <>
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {posts.map((post) => (
+                  <MyAnnouncementCard key={post.id} post={post} />
+                ))}
+              </div>
+              {page < totalPages && (
+                <div className="mt-6 flex justify-center">
+                  <Button
+                    variant="outline"
+                    className="rounded-xl"
+                    disabled={loadingMore}
+                    onClick={handleLoadMore}
+                  >
+                    {loadingMore ? "Carregando..." : "Carregar mais anúncios"}
+                  </Button>
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>

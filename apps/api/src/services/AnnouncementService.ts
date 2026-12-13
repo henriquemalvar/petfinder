@@ -3,6 +3,17 @@ import { AnnouncementRepository, CreatedAnnouncement } from '../repositories/Ann
 import { CreateAnnouncementInput } from '../schemas/announcement.schema';
 import { NotificationService } from './NotificationService';
 
+const SPECIES_COPY: Record<string, string> = {
+  DOG: 'cachorro',
+  CAT: 'gato',
+  BIRD: 'pássaro',
+};
+
+function speciesInPortuguese(type: string): string {
+  const normalized = type.trim();
+  return SPECIES_COPY[normalized.toUpperCase()] ?? normalized.toLowerCase();
+}
+
 export class AnnouncementService {
   private repository: AnnouncementRepository;
   private notificationService: NotificationService;
@@ -27,15 +38,17 @@ export class AnnouncementService {
       sharePhonePublicly,
     } = data;
 
+    const species = speciesInPortuguese(pet.type);
+
     const defaultTitles: Record<PostType, string> = {
       LOST: `${pet.name} desapareceu`,
-      FOUND: `Encontrei um ${pet.type.toLowerCase()}`,
+      FOUND: `Encontrei um ${species}`,
       ADOPTION: `${pet.name} para adoção`,
     };
 
     const defaultContents: Record<PostType, string> = {
       LOST: `${pet.name} desapareceu na região de ${pet.location}. ${pet.description}`,
-      FOUND: `Encontrei um ${pet.type.toLowerCase()} ${pet.breed.toLowerCase()} na região de ${pet.location}. ${pet.description}`,
+      FOUND: `Encontrei um ${species} ${pet.breed.toLowerCase()} na região de ${pet.location}. ${pet.description}`,
       ADOPTION: `${pet.description}. Procura um lar amoroso e responsável.`,
     };
 
