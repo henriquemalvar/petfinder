@@ -15,5 +15,8 @@
   "devDependencies": {
     "@types/react": "^19",
     "@types/react-dom": "^19"
+  },
+  "overrides": {
+    "qs": "^6.17.2"
   }
 }
