@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import Script from "next/script";
 import { useRouter } from "next/navigation";
+import { useTheme } from "next-themes";
 import { toast } from "sonner";
 import { clientGoogleLogin } from "@/lib/client-api";
 import { safeRedirect } from "@/lib/utils";
@@ -34,39 +35,49 @@ interface GoogleSignInButtonProps {
   redirect?: string;
 }
 
+const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID?.trim() || "";
+
 export function GoogleSignInButton({ redirect }: GoogleSignInButtonProps) {
   const router = useRouter();
+  const { resolvedTheme } = useTheme();
   const buttonRef = useRef<HTMLDivElement>(null);
 
-  async function handleCredential(response: GoogleCredentialResponse) {
-    try {
-      await clientGoogleLogin(response.credential);
-      toast.success("Entrada realizada!");
-      router.push(safeRedirect(redirect));
-      router.refresh();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Erro ao entrar com Google");
-    }
-  }
+  const handleCredential = useCallback(
+    async (response: GoogleCredentialResponse) => {
+      try {
+        await clientGoogleLogin(response.credential);
+        toast.success("Entrada realizada!");
+        router.push(safeRedirect(redirect));
+        router.refresh();
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : "Erro ao entrar com Google");
+      }
+    },
+    [redirect, router],
+  );
 
-  function renderGoogleButton() {
-    if (!window.google || !buttonRef.current) return;
+  const renderGoogleButton = useCallback(() => {
+    if (!GOOGLE_CLIENT_ID || !window.google || !buttonRef.current) return;
+    const containerWidth = buttonRef.current.parentElement?.clientWidth ?? 328;
+    const buttonWidth = Math.max(220, Math.min(containerWidth, 328));
+    buttonRef.current.innerHTML = "";
     window.google.accounts.id.initialize({
-      client_id: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "",
+      client_id: GOOGLE_CLIENT_ID,
       callback: handleCredential,
     });
     window.google.accounts.id.renderButton(buttonRef.current, {
-      theme: "outline",
+      theme: resolvedTheme === "dark" ? "filled_black" : "outline",
       size: "large",
-      width: 328,
+      width: buttonWidth,
       text: "continue_with",
     });
-  }
+  }, [handleCredential, resolvedTheme]);
 
   useEffect(() => {
     if (window.google) renderGoogleButton();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [renderGoogleButton]);
+
+  if (!GOOGLE_CLIENT_ID) return null;
 
   return (
     <>
@@ -75,7 +86,7 @@ export function GoogleSignInButton({ redirect }: GoogleSignInButtonProps) {
         strategy="afterInteractive"
         onLoad={renderGoogleButton}
       />
-      <div ref={buttonRef} className="flex justify-center" />
+      <div ref={buttonRef} className="flex w-full justify-center overflow-hidden" />
     </>
   );
 }

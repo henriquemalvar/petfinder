@@ -28,4 +28,15 @@ export class CommentController {
       next(error);
     }
   };
+
+  delete = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const postId = String(req.params.postId);
+      const commentId = String(req.params.commentId);
+      await this.service.delete(postId, commentId, req.user.id);
+      res.status(StatusCodes.NO_CONTENT).send();
+    } catch (error) {
+      next(error);
+    }
+  };
 }

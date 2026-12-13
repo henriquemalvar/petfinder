@@ -92,7 +92,7 @@ export function AccountSecurity({ userId }: AccountSecurityProps) {
         <div>
           <h2 className="text-lg font-semibold">Trocar senha</h2>
           <p className="text-sm text-muted-foreground">
-            Se você entra com o Google, use &quot;esqueci minha senha&quot; para definir uma.
+            Contas criadas apenas com login do Google não possuem senha cadastrada.
           </p>
         </div>
         <form onSubmit={handleChangePassword} className="max-w-sm space-y-4">
