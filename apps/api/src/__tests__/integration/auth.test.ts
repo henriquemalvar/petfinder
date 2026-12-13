@@ -1,4 +1,6 @@
+import bcrypt from 'bcryptjs';
 import { describe, expect, it } from 'vitest';
+import { prisma } from '../../config/prisma';
 import { app, registerUser, request } from './helpers';
 
 describe('POST /api/auth/register', () => {
@@ -53,6 +55,34 @@ describe('POST /api/auth/login', () => {
 
     expect(senhaErrada.status).toBe(emailInexistente.status);
     expect(senhaErrada.body.error).toBe(emailInexistente.body.error);
+  });
+
+  it('entra em conta cadastrada antes com maiúsculas no email', async () => {
+    await prisma.user.create({
+      data: {
+        name: 'Conta Antiga',
+        email: 'Conta.Antiga@PetFinder.test',
+        password: await bcrypt.hash('senha123', 10),
+      },
+    });
+
+    const res = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'conta.antiga@petfinder.test', password: 'senha123' });
+
+    expect(res.status).toBe(200);
+  });
+
+  it('recusa cadastro com email que só difere em maiúsculas', async () => {
+    await prisma.user.create({
+      data: { name: 'Conta Antiga', email: 'Duplicado@PetFinder.test', password: 'x' },
+    });
+
+    const res = await request(app)
+      .post('/api/auth/register')
+      .send({ name: 'Outra Pessoa', email: 'duplicado@petfinder.test', password: 'senha123' });
+
+    expect(res.status).toBe(409);
   });
 });
 
