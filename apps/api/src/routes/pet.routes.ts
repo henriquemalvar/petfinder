@@ -1,6 +1,5 @@
 import { Router } from 'express';
 import { PetController } from '../controllers/PetController';
-import { authMiddleware } from '../middlewares/auth';
 import { validate } from '../middlewares/validate';
 import { createPetSchema, updatePetSchema, userIdParamSchema } from '../schemas/pet.schema';
 
@@ -85,7 +84,7 @@ const petController = new PetController();
  *       401:
  *         description: Não autorizado
  */
-router.post('/', authMiddleware, validate(createPetSchema), petController.create);
+router.post('/', validate(createPetSchema), petController.create);
 
 /**
  * @swagger
@@ -126,7 +125,7 @@ router.post('/', authMiddleware, validate(createPetSchema), petController.create
  *       401:
  *         description: Não autorizado
  */
-router.get('/', authMiddleware, petController.findAll);
+router.get('/', petController.findAll);
 
 /**
  * @swagger
@@ -151,7 +150,7 @@ router.get('/', authMiddleware, petController.findAll);
  *       404:
  *         description: Pet não encontrado
  */
-router.get('/:id', authMiddleware, petController.findById);
+router.get('/:id', petController.findById);
 
 /**
  * @swagger
@@ -206,7 +205,7 @@ router.get('/:id', authMiddleware, petController.findById);
  *       404:
  *         description: Pet não encontrado
  */
-router.put('/:id', authMiddleware, validate(updatePetSchema), petController.update);
+router.put('/:id', validate(updatePetSchema), petController.update);
 
 /**
  * @swagger
@@ -261,7 +260,7 @@ router.put('/:id', authMiddleware, validate(updatePetSchema), petController.upda
  *       404:
  *         description: Pet não encontrado
  */
-router.patch('/:id', authMiddleware, validate(updatePetSchema), petController.patch);
+router.patch('/:id', validate(updatePetSchema), petController.patch);
 
 /**
  * @swagger
@@ -286,7 +285,7 @@ router.patch('/:id', authMiddleware, validate(updatePetSchema), petController.pa
  *       404:
  *         description: Pet não encontrado
  */
-router.delete('/:id', authMiddleware, petController.delete);
+router.delete('/:id', petController.delete);
 
 /**
  * @swagger
@@ -373,6 +372,6 @@ router.delete('/:id', authMiddleware, petController.delete);
  *                   type: string
  *                   example: Usuário não encontrado
  */
-router.get('/user/:userId', authMiddleware, validate(userIdParamSchema), petController.findByUserId);
+router.get('/user/:userId', validate(userIdParamSchema), petController.findByUserId);
 
 export default router; 

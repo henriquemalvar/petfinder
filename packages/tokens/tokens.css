@@ -30,6 +30,7 @@
   --info: #00ccf9;
   --on-tertiary: #ffffff;
   --on-warning: #1a1c1e;
+  --on-success: #ffffff;
   --on-info: #1a1c1e;
   --font-display: var(--font-quicksand, "Quicksand", sans-serif);
   --font-body: var(--font-quicksand, "Quicksand", sans-serif);
@@ -66,6 +67,7 @@
   --info: #00c2de;
   --on-tertiary: #1a1c1e;
   --on-warning: #1a1c1e;
+  --on-success: #003831;
   --on-info: #1a1c1e;
   --font-display: var(--font-jakarta, "Plus Jakarta Sans", sans-serif);
   --font-body: var(--font-jakarta, "Plus Jakarta Sans", sans-serif);

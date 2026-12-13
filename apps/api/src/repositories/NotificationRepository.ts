@@ -22,6 +22,12 @@ export class NotificationRepository {
     });
   }
 
+  async countUnread(userId: string): Promise<number> {
+    return this.prisma.notification.count({
+      where: { userId, read: false }
+    });
+  }
+
   async createMany(drafts: NotificationDraft[]): Promise<void> {
     await this.prisma.notification.createMany({ data: drafts });
   }

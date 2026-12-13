@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import { PostStatus } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { randomBytes } from 'node:crypto';

@@ -4,7 +4,7 @@ import { boundingBox } from '../../utils/geo';
 const { post, user, notification } = vi.hoisted(() => ({
   post: { findUnique: vi.fn() },
   user: { findMany: vi.fn() },
-  notification: { createMany: vi.fn() },
+  notification: { createMany: vi.fn(), findMany: vi.fn(), count: vi.fn() },
 }));
 
 vi.mock('../../config/prisma', () => ({
@@ -81,5 +81,18 @@ describe('NotificationService.notifyNearbyUsers', () => {
     await new NotificationService().notifyNearbyUsers('p1');
 
     expect(notification.createMany).not.toHaveBeenCalled();
+  });
+});
+
+describe('NotificationService.listForUser', () => {
+  it('usa contagem real do banco para unreadCount mesmo acima do limite do feed', async () => {
+    notification.findMany.mockResolvedValue([{ id: 'n1', read: true }]);
+    notification.count.mockResolvedValue(42);
+
+    const result = await new NotificationService().listForUser('u1');
+
+    expect(result.notifications).toHaveLength(1);
+    expect(result.unreadCount).toBe(42);
+    expect(notification.count).toHaveBeenCalledWith({ where: { userId: 'u1', read: false } });
   });
 });

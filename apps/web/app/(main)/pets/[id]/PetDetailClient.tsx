@@ -3,8 +3,8 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Share2, MapPin, CheckCircle2 } from "lucide-react";
-import type { ApiComment, ApiPost } from "@/lib/types";
+import { Share2, MapPin, CheckCircle2, XCircle, User } from "lucide-react";
+import type { ApiComment, ApiPost, PetGender, PetSize } from "@/lib/types";
 import { formatDate, POST_TYPE_LABEL } from "@/lib/utils";
 import { StatusChip } from "@/components/pets/StatusChip";
 import { ContactActions } from "@/components/pets/ContactActions";
@@ -12,6 +12,17 @@ import { MapWrapper } from "@/components/map/MapWrapper";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
+
+const GENDER_LABEL: Record<PetGender, string> = {
+  MALE: "Macho",
+  FEMALE: "Fêmea",
+};
+
+const SIZE_LABEL: Record<PetSize, string> = {
+  SMALL: "Porte pequeno",
+  MEDIUM: "Porte médio",
+  LARGE: "Porte grande",
+};
 
 interface PetDetailClientProps {
   post: ApiPost;
@@ -25,60 +36,119 @@ export function PetDetailClient({ post, initialComments }: PetDetailClientProps)
 
   const image = post.pet.image || "https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?w=800&h=600&fit=crop";
   const inactive = post.status !== "ACTIVE";
-  const resolvedBanner =
-    post.status === "RESOLVED"
-      ? "Este caso foi resolvido. O anúncio não está mais ativo."
-      : "Este anúncio foi encerrado e não está mais ativo.";
+  const isResolved = post.status === "RESOLVED";
+  const resolvedBanner = isResolved
+    ? "Este caso foi resolvido. O anúncio não está mais ativo."
+    : "Este anúncio foi encerrado e não está mais ativo.";
+  const hasCoords = post.pet.latitude != null && post.pet.longitude != null;
 
   async function handleComment(e: React.FormEvent) {
     e.preventDefault();
     if (!text.trim()) return;
     setSubmitting(true);
     try {
-      const res = await fetch(`/api/posts/${post.id}/comments`, {
+      const res = await fetch(`/api/posts/${encodeURIComponent(post.id)}/comments`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text }),
+        body: JSON.stringify({ text: text.trim() }),
       });
-      if (!res.ok) throw new Error();
+      if (!res.ok) {
+        if (res.status === 401) {
+          toast.error("Faça login para comentar.");
+          return;
+        }
+        const body = await res.json().catch(() => ({}));
+        toast.error(body.error || "Não foi possível publicar o comentário.");
+        return;
+      }
       const comment = await res.json();
       setComments((prev) => [comment, ...prev]);
       setText("");
       toast.success("Comentário publicado!");
     } catch {
-      toast.error("Faça login para comentar.");
+      toast.error("Erro de conexão ao publicar comentário.");
     } finally {
       setSubmitting(false);
     }
   }
 
   async function handleShare() {
-    await navigator.clipboard.writeText(window.location.href);
-    toast.success("Link copiado!");
+    const url = window.location.href;
+    const shareTitle = `${post.pet.name}: ${POST_TYPE_LABEL[post.type]} | PetFinder`;
+
+    try {
+      if (typeof navigator.share === "function") {
+        await navigator.share({
+          title: shareTitle,
+          text: post.title,
+          url,
+        });
+        return;
+      }
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success("Link copiado!");
+    } catch {
+      toast.error("Não foi possível copiar o link.");
+    }
   }
 
   return (
     <div className="page-container py-8">
       <div className="grid gap-8 lg:grid-cols-2">
         <div className="relative aspect-square overflow-hidden rounded-2xl">
-          <Image src={image} alt={post.pet.name} fill className="object-cover" priority />
+          <Image
+            src={image}
+            alt={post.pet.name}
+            fill
+            sizes="(max-width: 1024px) 100vw, 50vw"
+            className="object-cover"
+            priority
+          />
         </div>
 
         <div>
           {inactive && (
-            <div className="mb-4 flex items-center gap-2 rounded-xl border border-success/30 bg-success/10 px-4 py-3 text-sm font-medium text-success">
-              <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <div
+              className={
+                isResolved
+                  ? "mb-4 flex items-center gap-2 rounded-xl border border-success/30 bg-success/10 px-4 py-3 text-sm font-medium text-success"
+                  : "mb-4 flex items-center gap-2 rounded-xl border border-border bg-muted px-4 py-3 text-sm font-medium text-muted-foreground"
+              }
+            >
+              {isResolved ? (
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+              ) : (
+                <XCircle className="h-4 w-4 shrink-0" />
+              )}
               {resolvedBanner}
             </div>
           )}
           <StatusChip type={post.type} pulse={!inactive && post.type === "LOST"} />
           <h1 className="mt-4 text-3xl font-bold md:text-4xl">{post.pet.name}</h1>
           <p className="mt-2 text-muted-foreground">
-            {post.pet.breed} · {post.pet.age} · {POST_TYPE_LABEL[post.type]}
+            {post.pet.type} · {post.pet.breed} · {post.pet.age} · {POST_TYPE_LABEL[post.type]}
           </p>
-          <p className="mt-1 text-sm text-muted-foreground">Publicado em {formatDate(post.createdAt)}</p>
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+            <span>Publicado em {formatDate(post.createdAt)}</span>
+            {post.user?.name && (
+              <span className="inline-flex items-center gap-1">
+                · <User className="h-3.5 w-3.5" /> {post.user.name}
+              </span>
+            )}
+          </p>
 
-          <div className="mt-6 flex flex-wrap gap-3">
+          <div className="mt-6 flex flex-wrap gap-2">
+            <span className="inline-flex items-center rounded-full bg-muted px-3 py-1 text-xs font-medium text-foreground">
+              {GENDER_LABEL[post.pet.gender]}
+            </span>
+            <span className="inline-flex items-center rounded-full bg-muted px-3 py-1 text-xs font-medium text-foreground">
+              {SIZE_LABEL[post.pet.size]}
+            </span>
             {post.pet.vaccinated && (
               <span className="inline-flex items-center gap-1 rounded-full bg-success/20 px-3 py-1 text-xs font-medium text-success">
                 <CheckCircle2 className="h-3 w-3" /> Vacinado
@@ -112,16 +182,20 @@ export function PetDetailClient({ post, initialComments }: PetDetailClientProps)
         <p className="mt-4 leading-relaxed text-muted-foreground">{post.content}</p>
       </section>
 
-      {post.pet.latitude && post.pet.longitude && (
+      {(hasCoords || post.pet.location) && (
         <section className="mt-12">
           <h2 className="mb-4 flex items-center gap-2 text-xl font-bold">
             <MapPin className="h-5 w-5 text-primary" />
             Última localização vista
           </h2>
-          <p className="mb-4 text-sm text-muted-foreground">{post.pet.location}</p>
-          <div className="h-64 overflow-hidden rounded-2xl md:h-80">
-            <MapWrapper posts={[post]} />
-          </div>
+          {post.pet.location && (
+            <p className="mb-4 text-sm text-muted-foreground">{post.pet.location}</p>
+          )}
+          {hasCoords && (
+            <div className="h-64 overflow-hidden rounded-2xl md:h-80">
+              <MapWrapper posts={[post]} />
+            </div>
+          )}
         </section>
       )}
 
@@ -157,9 +231,9 @@ export function PetDetailClient({ post, initialComments }: PetDetailClientProps)
       </section>
 
       <div className="mt-8">
-        <Link href="/find-pets">
-          <Button variant="outline" className="rounded-xl">← Voltar para lista</Button>
-        </Link>
+        <Button asChild variant="outline" className="rounded-xl">
+          <Link href="/find-pets">← Voltar para lista</Link>
+        </Button>
       </div>
     </div>
   );

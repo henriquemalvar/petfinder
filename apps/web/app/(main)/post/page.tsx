@@ -1,18 +1,23 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense } from "react";
 import type { AnnouncementPayload, PetGender, PetSize, PostType } from "@/lib/types";
 import { StepProgress } from "@/components/post/StepProgress";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { CircleCheckBig, Heart, PawPrint, Search, type LucideIcon } from "lucide-react";
+import { CircleCheckBig, Heart, LocateFixed, PawPrint, Search, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { clientUpload } from "@/lib/client-api";
 import { UploadTooLarge } from "@/lib/image-upload";
+
+const VALID_POST_TYPES = new Set<PostType>(["LOST", "FOUND", "ADOPTION"]);
+
+function parseInitialPostType(raw: string | null): PostType {
+  return raw && VALID_POST_TYPES.has(raw as PostType) ? (raw as PostType) : "LOST";
+}
 
 const STEPS = [
   "Passo 1: Tipo de anúncio",
@@ -93,10 +98,14 @@ function PostWizardContent() {
   const searchParams = useSearchParams();
   const [step, setStep] = useState(0);
   const [done, setDone] = useState(false);
+  const [createdPostId, setCreatedPostId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [dragging, setDragging] = useState(false);
 
   const [form, setForm] = useState<AnnouncementPayload>({
-    type: (searchParams.get("type") as PostType) || "LOST",
+    type: parseInitialPostType(searchParams.get("type")),
     pet: {
       name: "",
       type: "Cachorro",
@@ -110,11 +119,20 @@ function PostWizardContent() {
       location: "",
     },
     whatsapp: "",
+    instagram: "",
     contactPreference: "WHATSAPP",
     sharePhonePublicly: true,
   });
 
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (imagePreview?.startsWith("blob:")) {
+        URL.revokeObjectURL(imagePreview);
+      }
+    };
+  }, [imagePreview]);
 
   function updatePet(field: string, value: unknown) {
     setForm((prev) => ({ ...prev, pet: { ...prev.pet, [field]: value } }));
@@ -123,6 +141,10 @@ function PostWizardContent() {
   const pendingFields = pendingFieldsForStep(step, form.pet);
 
   function goToNextStep() {
+    if (uploading) {
+      toast.info("Aguarde o envio da foto terminar.");
+      return;
+    }
     if (pendingFields.length > 0) {
       toast.error(`Preencha: ${pendingFields.join(", ")}`);
       return;
@@ -130,35 +152,77 @@ function PostWizardContent() {
     setStep((s) => s + 1);
   }
 
-  async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setImagePreview(URL.createObjectURL(file));
+  async function processImageFile(file: File) {
+    const previewUrl = URL.createObjectURL(file);
+    setImagePreview(previewUrl);
+    setUploading(true);
     try {
       const { url } = await clientUpload(file);
       updatePet("image", url);
       toast.success("Foto enviada!");
     } catch (error) {
+      setImagePreview(null);
+      updatePet("image", undefined);
       toast.error(
         error instanceof UploadTooLarge
           ? error.message
           : "Erro no upload. Continue sem foto ou tente novamente.",
       );
+    } finally {
+      setUploading(false);
     }
   }
 
+  async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    await processImageFile(file);
+  }
+
+  function handleUseMyLocation() {
+    if (!navigator.geolocation) {
+      toast.error("Seu navegador não suporta geolocalização.");
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        updatePet("latitude", Number(pos.coords.latitude.toFixed(6)));
+        updatePet("longitude", Number(pos.coords.longitude.toFixed(6)));
+        toast.success("Coordenadas preenchidas!");
+        setLocating(false);
+      },
+      () => {
+        toast.error("Não foi possível obter sua localização.");
+        setLocating(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000 },
+    );
+  }
+
   async function handleSubmit() {
+    if (uploading) {
+      toast.info("Aguarde o envio da foto terminar.");
+      return;
+    }
     setLoading(true);
     try {
+      const payload: AnnouncementPayload = {
+        ...form,
+        whatsapp: form.sharePhonePublicly === false ? undefined : form.whatsapp?.trim() || undefined,
+        instagram: form.instagram?.trim() || undefined,
+      };
       const res = await fetch("/api/announcements", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify(payload),
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         throw new Error(messageForFailedSubmit(body));
       }
+      const created = (await res.json().catch(() => null)) as { id?: string } | null;
+      setCreatedPostId(created?.id ?? null);
       setDone(true);
       toast.success("Anúncio publicado!");
     } catch (err) {
@@ -179,7 +243,16 @@ function PostWizardContent() {
         <h1 className="text-3xl font-bold text-primary">Anúncio publicado!</h1>
         <p className="mt-4 text-muted-foreground">Seu anúncio já está visível para a comunidade.</p>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
-          <Button onClick={() => router.push("/find-pets")} className="rounded-xl">
+          {createdPostId && (
+            <Button onClick={() => router.push(`/pets/${createdPostId}`)} className="rounded-xl">
+              Ver meu anúncio
+            </Button>
+          )}
+          <Button
+            variant={createdPostId ? "outline" : "default"}
+            onClick={() => router.push("/find-pets")}
+            className="rounded-xl"
+          >
             Ver anúncios
           </Button>
           <Button variant="outline" onClick={() => router.push("/")} className="rounded-xl">
@@ -291,19 +364,45 @@ function PostWizardContent() {
 
       {step === 2 && (
         <div className="text-center">
-          <div className="mx-auto flex h-48 w-full max-w-sm items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-border bg-muted">
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragging(false);
+              const file = e.dataTransfer.files?.[0];
+              if (file && file.type.startsWith("image/")) {
+                void processImageFile(file);
+              }
+            }}
+            className={`mx-auto flex h-48 w-full max-w-sm items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed bg-muted transition-colors ${
+              dragging ? "border-primary bg-primary/5" : "border-border"
+            }`}
+          >
             {imagePreview ? (
               // eslint-disable-next-line @next/next/no-img-element -- preview local (blob/data URL), next/image não otimiza
               <img src={imagePreview} alt="Prévia" className="h-full w-full object-cover" />
             ) : (
-              <p className="text-sm text-muted-foreground">Arraste ou selecione uma foto</p>
+              <p className="px-4 text-sm text-muted-foreground">
+                Arraste uma foto aqui ou clique abaixo para selecionar
+              </p>
             )}
           </div>
           <Label htmlFor="photo" className="mt-4 inline-block cursor-pointer">
             <span className="rounded-xl bg-primary px-6 py-3 text-sm font-medium text-primary-foreground">
-              Selecionar foto
+              {uploading ? "Enviando foto..." : "Selecionar foto"}
             </span>
-            <input id="photo" type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
+            <input
+              id="photo"
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              disabled={uploading}
+              className="hidden"
+              onChange={handleImageUpload}
+            />
           </Label>
         </div>
       )}
@@ -317,8 +416,24 @@ function PostWizardContent() {
               value={form.pet.location}
               onChange={(e) => updatePet("location", e.target.value)}
               className="mt-1 rounded-xl"
-              placeholder="Ex: Vila Madalena, São Paulo"
+              placeholder="Ex: Savassi, Belo Horizonte"
             />
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-muted-foreground">
+              Com coordenadas, o anúncio aparece no mapa e dispara alertas para vizinhos próximos.
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="rounded-xl"
+              disabled={locating}
+              onClick={handleUseMyLocation}
+            >
+              <LocateFixed className="mr-1.5 h-4 w-4" />
+              {locating ? "Localizando..." : "Usar minha localização"}
+            </Button>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
@@ -354,9 +469,10 @@ function PostWizardContent() {
             <Input
               id="whatsapp"
               value={form.whatsapp ?? ""}
+              disabled={form.sharePhonePublicly === false}
               onChange={(e) => setForm((prev) => ({ ...prev, whatsapp: e.target.value }))}
               className="mt-1 rounded-xl"
-              placeholder="+55 11 99999-9999"
+              placeholder="+55 31 99999-9999"
             />
           </div>
           <label className="flex items-center gap-2 text-sm">
@@ -367,6 +483,16 @@ function PostWizardContent() {
             />
             Compartilhar meu telefone publicamente
           </label>
+          <div>
+            <Label htmlFor="instagram">Instagram (opcional)</Label>
+            <Input
+              id="instagram"
+              value={form.instagram ?? ""}
+              onChange={(e) => setForm((prev) => ({ ...prev, instagram: e.target.value }))}
+              className="mt-1 rounded-xl"
+              placeholder="@seuusuario"
+            />
+          </div>
         </div>
       )}
 
@@ -374,17 +500,17 @@ function PostWizardContent() {
         <Button
           variant="outline"
           className="rounded-xl"
-          disabled={step === 0}
+          disabled={step === 0 || loading}
           onClick={() => setStep((s) => s - 1)}
         >
           Voltar
         </Button>
         {step < STEPS.length - 1 ? (
-          <Button className="rounded-xl" onClick={goToNextStep}>
+          <Button className="rounded-xl" onClick={goToNextStep} disabled={uploading}>
             Próximo passo
           </Button>
         ) : (
-          <Button className="rounded-xl" onClick={handleSubmit} disabled={loading}>
+          <Button className="rounded-xl" onClick={handleSubmit} disabled={loading || uploading}>
             {loading ? "Publicando..." : "Publicar anúncio"}
           </Button>
         )}

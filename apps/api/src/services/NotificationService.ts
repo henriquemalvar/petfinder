@@ -83,11 +83,14 @@ export class NotificationService {
   }
 
   async listForUser(userId: string): Promise<{ notifications: Notification[]; unreadCount: number }> {
-    const notifications = await this.repository.findByUserId(userId, FEED_SIZE);
+    const [notifications, unreadCount] = await Promise.all([
+      this.repository.findByUserId(userId, FEED_SIZE),
+      this.repository.countUnread(userId),
+    ]);
 
     return {
       notifications,
-      unreadCount: notifications.filter((n) => !n.read).length,
+      unreadCount,
     };
   }
 

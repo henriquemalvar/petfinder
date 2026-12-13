@@ -16,19 +16,24 @@ export const petIdParamSchema = z.object({
   })
 });
 
+const httpUrlSchema = z
+  .string()
+  .url('URL inválida')
+  .refine((val) => val.startsWith('http://') || val.startsWith('https://'), 'URL deve usar http ou https');
+
 export const createPetSchema = z.object({
   body: z.object({
-    name: z.string().min(2, 'Nome deve ter no mínimo 2 caracteres'),
-    type: z.string().min(2, 'Tipo deve ter no mínimo 2 caracteres'),
-    breed: z.string().min(2, 'Raça deve ter no mínimo 2 caracteres'),
-    age: z.string().min(1, 'Idade é obrigatória'),
+    name: z.string().trim().min(2, 'Nome deve ter no mínimo 2 caracteres').max(120),
+    type: z.string().trim().min(2, 'Tipo deve ter no mínimo 2 caracteres').max(60),
+    breed: z.string().trim().min(2, 'Raça deve ter no mínimo 2 caracteres').max(100),
+    age: z.string().trim().min(1, 'Idade é obrigatória').max(40),
     gender: petGenderEnum,
     size: petSizeEnum,
-    image: z.string().url('URL inválida').optional(),
-    description: z.string().min(10, 'Descrição deve ter no mínimo 10 caracteres'),
+    image: httpUrlSchema.optional(),
+    description: z.string().trim().min(10, 'Descrição deve ter no mínimo 10 caracteres').max(5000),
     castrated: z.boolean(),
     vaccinated: z.boolean(),
-    location: z.string().min(2, 'Localização é obrigatória'),
+    location: z.string().trim().min(2, 'Localização é obrigatória').max(200),
     latitude: z.number().min(-90).max(90).optional(),
     longitude: z.number().min(-180).max(180).optional()
   })

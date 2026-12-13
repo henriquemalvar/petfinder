@@ -15,7 +15,11 @@ export const registerSchema = z.object({
     whatsapp: z.string().optional(),
     instagram: z.string().optional(),
     contactPreference: z.enum(['WHATSAPP', 'INSTAGRAM']).optional(),
-    avatar: z.string().optional()
+    avatar: z
+      .string()
+      .url('URL inválida')
+      .refine((val) => val.startsWith('http://') || val.startsWith('https://'), 'URL deve usar http ou https')
+      .optional()
   })
 });
 

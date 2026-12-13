@@ -109,7 +109,7 @@ export function MyAnnouncementCard({ post }: MyAnnouncementCardProps) {
               </span>
             </div>
             {resolved && (
-              <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-success px-3 py-1 text-xs font-semibold text-white shadow">
+              <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-success px-3 py-1 text-xs font-semibold text-on-success shadow">
                 <CheckCircle2 className="h-3 w-3" /> Resolvido
               </span>
             )}
@@ -178,7 +178,7 @@ export function MyAnnouncementCard({ post }: MyAnnouncementCardProps) {
                 handleDelete();
               }}
               disabled={busy}
-              className="bg-destructive text-white hover:bg-destructive/90"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               Excluir
             </AlertDialogAction>

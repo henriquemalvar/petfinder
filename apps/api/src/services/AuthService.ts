@@ -20,7 +20,8 @@ export class AuthService {
 
   async authenticate({ email, password }: AuthDTO) {
     try {
-      const user = await this.repository.findByEmail(email);
+      const normalizedEmail = email.trim().toLowerCase();
+      const user = await this.repository.findByEmail(normalizedEmail);
 
       if (!user || !user.password) {
         throw new AppError('Email ou senha inválidos', StatusCodes.UNAUTHORIZED);
@@ -49,7 +50,8 @@ export class AuthService {
 
   async register(data: CreateUserDTO) {
     try {
-      const userExists = await this.repository.findByEmail(data.email);
+      const normalizedEmail = data.email.trim().toLowerCase();
+      const userExists = await this.repository.findByEmail(normalizedEmail);
 
       if (userExists) {
         throw new AppError('Email já está em uso', StatusCodes.CONFLICT);
@@ -61,8 +63,13 @@ export class AuthService {
 
       const hashedPassword = await bcrypt.hash(data.password, 10);
       const user = await this.repository.create({
-        ...data,
-        password: hashedPassword
+        name: data.name,
+        email: normalizedEmail,
+        password: hashedPassword,
+        whatsapp: data.whatsapp,
+        instagram: data.instagram,
+        contactPreference: data.contactPreference,
+        avatar: data.avatar,
       });
 
       const { password: _, ...userWithoutPassword } = user;
@@ -104,17 +111,27 @@ export class AuthService {
       throw new AppError('Email do Google não verificado', StatusCodes.UNAUTHORIZED);
     }
 
-    const { email, name, picture, sub: googleId } = payload;
+    const normalizedEmail = payload.email.trim().toLowerCase();
+    const { name, picture, sub: googleId } = payload;
 
-    let user = await this.repository.findByEmail(email);
+    let user = await this.repository.findByGoogleId(googleId);
+
+    if (!user) {
+      user = await this.repository.findByEmail(normalizedEmail);
+    }
 
     if (!user) {
       user = await this.repository.create({
-        name: name || email,
-        email,
+        name: name || normalizedEmail,
+        email: normalizedEmail,
         googleId,
         avatar: picture
       });
+    } else if (user.googleId && user.googleId !== googleId) {
+      throw new AppError(
+        'Este email já está vinculado a outra conta Google.',
+        StatusCodes.CONFLICT
+      );
     } else if (!user.googleId) {
       // Segurança: não vincular automaticamente a uma conta que já tem senha.
       // O cadastro local não verifica email, então um atacante poderia ter

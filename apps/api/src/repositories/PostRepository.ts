@@ -1,12 +1,12 @@
 import { Post, Prisma, PrismaClient } from '@prisma/client';
-import { USER_SELECT } from '../constants/prismaSelect';
+import { PUBLIC_POST_USER_SELECT } from '../constants/prismaSelect';
 import { CreatePostDTO, Paginated, Pagination, PostFilters, UpdatePostDTO } from '../types';
 import { buildPaginated, resolvePagination } from '../utils/pagination';
 import { IRepository } from './interfaces/IRepository';
 import { prisma } from '../config/prisma';
 
 export type PostWithRelations = Prisma.PostGetPayload<{
-  include: { pet: true; user: { select: typeof USER_SELECT } };
+  include: { pet: true; user: { select: typeof PUBLIC_POST_USER_SELECT } };
 }>;
 
 export class PostRepository implements IRepository<Post> {
@@ -26,7 +26,7 @@ export class PostRepository implements IRepository<Post> {
         include: {
           pet: true,
           user: {
-            select: USER_SELECT
+            select: PUBLIC_POST_USER_SELECT
           }
         }
       }),
@@ -41,7 +41,7 @@ export class PostRepository implements IRepository<Post> {
       include: {
         pet: true,
         user: {
-          select: USER_SELECT
+          select: PUBLIC_POST_USER_SELECT
         }
       }
     });
@@ -53,7 +53,7 @@ export class PostRepository implements IRepository<Post> {
       include: {
         pet: true,
         user: {
-          select: USER_SELECT
+          select: PUBLIC_POST_USER_SELECT
         }
       }
     });
@@ -69,11 +69,12 @@ export class PostRepository implements IRepository<Post> {
       petSize,
       userId,
       search,
-      page = 1,
-      limit = 10
     } = filters;
 
-    const skip = (page - 1) * limit;
+    const { page, limit, skip } = resolvePagination({
+      page: filters.page,
+      limit: filters.limit ?? 10,
+    });
 
     const petWhere: Record<string, unknown> = {};
     if (petType) petWhere.type = petType;
@@ -89,7 +90,10 @@ export class PostRepository implements IRepository<Post> {
       ...(search && {
         OR: [
           { title: { contains: search, mode: 'insensitive' } },
-          { content: { contains: search, mode: 'insensitive' } }
+          { content: { contains: search, mode: 'insensitive' } },
+          { pet: { name: { contains: search, mode: 'insensitive' } } },
+          { pet: { breed: { contains: search, mode: 'insensitive' } } },
+          { pet: { location: { contains: search, mode: 'insensitive' } } },
         ]
       }),
     };
@@ -103,7 +107,7 @@ export class PostRepository implements IRepository<Post> {
         include: {
           pet: true,
           user: {
-            select: USER_SELECT
+            select: PUBLIC_POST_USER_SELECT
           }
         }
       }),
@@ -115,7 +119,7 @@ export class PostRepository implements IRepository<Post> {
       total,
       page,
       limit,
-      totalPages: Math.ceil(total / limit)
+      totalPages: limit > 0 ? Math.ceil(total / limit) : 0
     };
   }
 
@@ -126,7 +130,7 @@ export class PostRepository implements IRepository<Post> {
       include: {
         pet: true,
         user: {
-          select: USER_SELECT
+          select: PUBLIC_POST_USER_SELECT
         }
       }
     });
@@ -151,7 +155,7 @@ export class PostRepository implements IRepository<Post> {
         include: {
           pet: true,
           user: {
-            select: USER_SELECT
+            select: PUBLIC_POST_USER_SELECT
           }
         },
         orderBy: {
@@ -176,7 +180,7 @@ export class PostRepository implements IRepository<Post> {
         include: {
           pet: true,
           user: {
-            select: USER_SELECT
+            select: PUBLIC_POST_USER_SELECT
           }
         },
         orderBy: {

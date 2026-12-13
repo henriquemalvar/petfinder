@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { updatePostSchema } from '../post.schema';
+import { listPostsQuerySchema, updatePostSchema } from '../post.schema';
 import { updatePetSchema } from '../pet.schema';
 import { updateUserSchema } from '../user.schema';
 
@@ -16,6 +16,13 @@ describe('update schemas aceitam body parcial', () => {
     expect(parsed.body.status).toBe('RESOLVED');
   });
 
+  it('updatePostSchema descarta petId para impedir troca de pet', () => {
+    const parsed = updatePostSchema.parse({
+      body: { status: 'RESOLVED', petId: '11111111-1111-1111-1111-111111111111' },
+    });
+    expect(parsed.body).not.toHaveProperty('petId');
+  });
+
   it('updatePetSchema aceita só name', () => {
     const parsed = updatePetSchema.parse({ body: { name: 'Rex' } });
     expect(parsed.body.name).toBe('Rex');
@@ -26,14 +33,38 @@ describe('update schemas aceitam body parcial', () => {
     expect(parsed.body.contactPreference).toBe('INSTAGRAM');
   });
 
+  it('updateUserSchema descarta password e googleId contra mass assignment', () => {
+    const parsed = updateUserSchema.parse({
+      body: { name: 'João', password: 'hacked', googleId: 'evil-sub' },
+    });
+    expect(parsed.body).not.toHaveProperty('password');
+    expect(parsed.body).not.toHaveProperty('googleId');
+  });
+
   it('updateUserSchema aceita body vazio', () => {
     expect(() => updateUserSchema.parse({ body: {} })).not.toThrow();
   });
 
-  it('updateUserSchema ainda valida os campos presentes', () => {
+  it('updateUserSchema ainda valida os campos presentes e bloqueia esquemas inseguros', () => {
     expect(() => updateUserSchema.parse({ body: { avatar: 'nao-e-url' } })).toThrow();
+    expect(() => updateUserSchema.parse({ body: { avatar: 'javascript:alert(1)' } })).toThrow();
     expect(() =>
       updateUserSchema.parse({ body: { contactPreference: 'TELEGRAM' } }),
     ).toThrow();
+  });
+});
+
+describe('listPostsQuerySchema', () => {
+  it('aceita filtros válidos e converte page/limit', () => {
+    const parsed = listPostsQuerySchema.parse({
+      query: { type: 'LOST', status: 'ACTIVE', page: '2', limit: '9', search: 'Rex' },
+    });
+    expect(parsed.query).toMatchObject({ type: 'LOST', status: 'ACTIVE', page: 2, limit: 9, search: 'Rex' });
+  });
+
+  it('recusa type fora do enum ou page <= 0', () => {
+    expect(() => listPostsQuerySchema.parse({ query: { type: 'INVALIDO' } })).toThrow();
+    expect(() => listPostsQuerySchema.parse({ query: { page: '0' } })).toThrow();
+    expect(() => listPostsQuerySchema.parse({ query: { limit: '-5' } })).toThrow();
   });
 });

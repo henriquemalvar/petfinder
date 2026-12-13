@@ -43,6 +43,28 @@ describe('UserService ownership', () => {
     await expect(service.delete('victim', 'attacker')).rejects.toMatchObject({ statusCode: 403 });
     expect(repository.delete).not.toHaveBeenCalled();
   });
+
+  it('impede que um usuário leia os dados privados da conta de outro', async () => {
+    const { service, repository } = buildService();
+    repository.findById.mockResolvedValue({ id: 'victim', email: 'v@x.com' });
+
+    await expect(service.findById('victim', 'attacker')).rejects.toMatchObject({ statusCode: 403 });
+  });
+
+  it('ignora password e googleId enviados no update do perfil', async () => {
+    const { service, repository } = buildService();
+    repository.findById.mockResolvedValue({ id: 'me', email: 'me@x.com' });
+
+    await service.update(
+      'me',
+      { name: 'Novo', password: 'nova', googleId: 'evil' } as any,
+      'me',
+    );
+
+    const [, payload] = repository.update.mock.calls[0];
+    expect(payload).not.toHaveProperty('password');
+    expect(payload).not.toHaveProperty('googleId');
+  });
 });
 
 describe('UserService.changePassword', () => {
