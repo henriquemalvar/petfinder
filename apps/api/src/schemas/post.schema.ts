@@ -23,10 +23,11 @@ const optionalQueryString = z.preprocess(
   z.string().trim().max(200).optional()
 );
 
-const optionalPositiveInt = z.preprocess(
-  (v) => (v === '' || v === undefined ? undefined : Number(v)),
-  z.number().int().positive().optional()
-);
+const optionalPositiveInt = (max: number) =>
+  z.preprocess(
+    (v) => (v === '' || v === undefined ? undefined : Number(v)),
+    z.number().int().positive().max(max).optional()
+  );
 
 export const listPostsQuerySchema = z.object({
   query: z.object({
@@ -38,8 +39,8 @@ export const listPostsQuerySchema = z.object({
     petSize: z.preprocess((v) => (v === '' ? undefined : v), z.nativeEnum(PetSize).optional()),
     userId: z.preprocess((v) => (v === '' ? undefined : v), z.string().uuid('ID de usuário inválido').optional()),
     search: optionalQueryString,
-    page: optionalPositiveInt,
-    limit: optionalPositiveInt
+    page: optionalPositiveInt(10000),
+    limit: optionalPositiveInt(100)
   })
 });
 

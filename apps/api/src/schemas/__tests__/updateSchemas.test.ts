@@ -45,9 +45,15 @@ describe('update schemas aceitam body parcial', () => {
     expect(() => updateUserSchema.parse({ body: {} })).not.toThrow();
   });
 
-  it('updateUserSchema ainda valida os campos presentes e bloqueia esquemas inseguros', () => {
+  it('updateUserSchema ainda valida os campos presentes e bloqueia esquemas ou hosts não permitidos', () => {
     expect(() => updateUserSchema.parse({ body: { avatar: 'nao-e-url' } })).toThrow();
     expect(() => updateUserSchema.parse({ body: { avatar: 'javascript:alert(1)' } })).toThrow();
+    expect(() => updateUserSchema.parse({ body: { avatar: 'https://example.com/evil.jpg' } })).toThrow();
+    expect(() =>
+      updateUserSchema.parse({
+        body: { avatar: 'https://res.cloudinary.com/demo/image/upload/v1/petfinder/ok.jpg' },
+      }),
+    ).not.toThrow();
     expect(() =>
       updateUserSchema.parse({ body: { contactPreference: 'TELEGRAM' } }),
     ).toThrow();
@@ -62,9 +68,10 @@ describe('listPostsQuerySchema', () => {
     expect(parsed.query).toMatchObject({ type: 'LOST', status: 'ACTIVE', page: 2, limit: 9, search: 'Rex' });
   });
 
-  it('recusa type fora do enum ou page <= 0', () => {
+  it('recusa type fora do enum, page <= 0 ou page acima do teto', () => {
     expect(() => listPostsQuerySchema.parse({ query: { type: 'INVALIDO' } })).toThrow();
     expect(() => listPostsQuerySchema.parse({ query: { page: '0' } })).toThrow();
+    expect(() => listPostsQuerySchema.parse({ query: { page: '999999999999' } })).toThrow();
     expect(() => listPostsQuerySchema.parse({ query: { limit: '-5' } })).toThrow();
   });
 });

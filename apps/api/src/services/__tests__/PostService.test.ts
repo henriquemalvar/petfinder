@@ -110,3 +110,19 @@ describe('PostService notificação', () => {
     expect(notificationService.notifyNearbyUsers).not.toHaveBeenCalled();
   });
 });
+
+describe('PostService privacidade de contato', () => {
+  it('remove whatsapp e instagram ao retornar anúncio resolvido ou cancelado', async () => {
+    const { service, repository } = buildDeps();
+    repository.findById.mockResolvedValue({
+      id: 'p1',
+      status: 'RESOLVED',
+      user: { id: 'u1', name: 'Ana', whatsapp: '31999998888', instagram: '@ana' },
+    });
+
+    const post = (await service.findById('p1')) as any;
+
+    expect(post.user.whatsapp).toBeNull();
+    expect(post.user.instagram).toBeNull();
+  });
+});

@@ -44,8 +44,8 @@ export class UserService {
     return userWithoutPassword;
   }
 
-  async findById(id: string, requesterId?: string): Promise<UserResponse> {
-    if (requesterId && id !== requesterId) {
+  async findById(id: string, requesterId: string): Promise<UserResponse> {
+    if (!requesterId || id !== requesterId) {
       throw new AppError('Você não tem permissão para acessar esta conta', StatusCodes.FORBIDDEN);
     }
 
@@ -85,7 +85,7 @@ export class UserService {
     const updatedUser = await this.repository.update(id, updateData);
 
     if (user.avatar && updateData.avatar && updateData.avatar !== user.avatar) {
-      await this.uploadService.deleteImageByUrl(user.avatar);
+      await this.uploadService.deleteOwnedImageByUrl(user.avatar, requesterId);
     }
 
     const { password, ...userWithoutPassword } = updatedUser;
@@ -148,7 +148,7 @@ export class UserService {
     await this.repository.delete(id);
 
     if (user.avatar) {
-      await this.uploadService.deleteImageByUrl(user.avatar);
+      await this.uploadService.deleteOwnedImageByUrl(user.avatar, requesterId);
     }
   }
 } 

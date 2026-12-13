@@ -9,7 +9,7 @@ function buildDeps() {
     delete: vi.fn(async () => undefined),
   };
   const userRepository = { findById: vi.fn() };
-  const uploadService = { deleteImageByUrl: vi.fn(async () => undefined) };
+  const uploadService = { deleteOwnedImageByUrl: vi.fn(async () => undefined) };
   const service = new PetService(repository as any, userRepository as any, uploadService as any);
   return { service, repository, uploadService };
 }
@@ -50,7 +50,7 @@ describe('PetService ownership', () => {
     await service.update('pet1', { name: 'Rex', image: newUrl } as any, 'owner');
 
     expect(repository.update).toHaveBeenCalledWith('pet1', { name: 'Rex', image: newUrl });
-    expect(uploadService.deleteImageByUrl).toHaveBeenCalledWith(oldUrl);
+    expect(uploadService.deleteOwnedImageByUrl).toHaveBeenCalledWith(oldUrl, 'owner');
   });
 
   it('impede que um usuário apague o pet de outro', async () => {
@@ -69,7 +69,7 @@ describe('PetService ownership', () => {
     await service.delete('pet1', 'owner');
 
     expect(repository.delete).toHaveBeenCalledWith('pet1');
-    expect(uploadService.deleteImageByUrl).toHaveBeenCalledWith(imgUrl);
+    expect(uploadService.deleteOwnedImageByUrl).toHaveBeenCalledWith(imgUrl, 'owner');
   });
 
   it('retorna 404 quando o pet não existe', async () => {

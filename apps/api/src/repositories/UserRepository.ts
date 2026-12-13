@@ -24,8 +24,8 @@ export class UserRepository implements IRepository<User> {
   }
 
   async findByEmail(email: string): Promise<User | null> {
-    return this.prisma.user.findUnique({
-      where: { email }
+    return this.prisma.user.findFirst({
+      where: { email: { equals: email.trim(), mode: 'insensitive' } }
     });
   }
 

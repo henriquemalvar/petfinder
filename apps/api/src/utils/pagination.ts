@@ -2,6 +2,7 @@ import { Paginated, Pagination } from '../types';
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 100;
+const MAX_PAGE = 10000;
 
 /**
  * Normaliza os parâmetros de paginação vindos da query: página mínima 1,
@@ -9,9 +10,15 @@ const MAX_LIMIT = 100;
  * página gigante e derrube o banco. Retorna também o `skip` já calculado.
  */
 export function resolvePagination(pagination: Pagination = {}) {
-  const page = pagination.page && pagination.page > 0 ? Math.floor(pagination.page) : 1;
+  const rawPage =
+    typeof pagination.page === 'number' && Number.isFinite(pagination.page) && pagination.page > 0
+      ? Math.floor(pagination.page)
+      : 1;
+  const page = Math.min(rawPage, MAX_PAGE);
   const rawLimit =
-    pagination.limit && pagination.limit > 0 ? Math.floor(pagination.limit) : DEFAULT_LIMIT;
+    typeof pagination.limit === 'number' && Number.isFinite(pagination.limit) && pagination.limit > 0
+      ? Math.floor(pagination.limit)
+      : DEFAULT_LIMIT;
   const limit = Math.min(rawLimit, MAX_LIMIT);
   return { page, limit, skip: (page - 1) * limit };
 }

@@ -24,14 +24,14 @@ export class PetService {
     return this.repository.findAll(pagination);
   }
 
-  async findById(id: string, requesterId?: string): Promise<PetResponse> {
+  async findById(id: string, requesterId: string): Promise<PetResponse> {
     const pet = await this.repository.findById(id);
 
     if (!pet) {
       throw new AppError('Pet não encontrado', StatusCodes.NOT_FOUND);
     }
 
-    if (requesterId && pet.userId !== requesterId) {
+    if (!requesterId || pet.userId !== requesterId) {
       throw new AppError('Você não tem permissão para acessar este pet', StatusCodes.FORBIDDEN);
     }
 
@@ -56,7 +56,7 @@ export class PetService {
     const updated = await this.repository.update(id, data);
 
     if (pet.image && data.image && data.image !== pet.image) {
-      await this.uploadService.deleteImageByUrl(pet.image);
+      await this.uploadService.deleteOwnedImageByUrl(pet.image, requesterId);
     }
 
     return updated;
@@ -76,7 +76,7 @@ export class PetService {
     await this.repository.delete(id);
 
     if (pet.image) {
-      await this.uploadService.deleteImageByUrl(pet.image);
+      await this.uploadService.deleteOwnedImageByUrl(pet.image, requesterId);
     }
   }
 
