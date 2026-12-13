@@ -15,7 +15,7 @@ import {
   Trash2,
 } from "lucide-react";
 import type { ApiComment, ApiPost, PetGender, PetSize } from "@/lib/types";
-import { formatDate, formatPetType, POST_TYPE_LABEL } from "@/lib/utils";
+import { formatDate, formatPetType, isSafeNextImageSrc, POST_TYPE_LABEL } from "@/lib/utils";
 import { StatusChip } from "@/components/pets/StatusChip";
 import { ContactActions } from "@/components/pets/ContactActions";
 import { EditAnnouncementDialog } from "@/components/pets/EditAnnouncementDialog";
@@ -54,7 +54,9 @@ export function PetDetailClient({
   const [editOpen, setEditOpen] = useState(false);
   const [updatingStatus, setUpdatingStatus] = useState(false);
 
-  const image = post.pet.image || "https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?w=800&h=600&fit=crop";
+  const image = isSafeNextImageSrc(post.pet.image)
+    ? post.pet.image!
+    : "https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?w=800&h=600&fit=crop";
   const inactive = post.status !== "ACTIVE";
   const isResolved = post.status === "RESOLVED";
   const isOwner = Boolean(currentUserId && currentUserId === post.user.id);

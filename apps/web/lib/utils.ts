@@ -48,6 +48,40 @@ export function timeAgo(date: string) {
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3333";
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const ALLOWED_IMAGE_HOSTS = new Set([
+  "images.unsplash.com",
+  "res.cloudinary.com",
+  "lh3.googleusercontent.com",
+]);
+
+export function isValidUuid(value: string): boolean {
+  return UUID_REGEX.test(value);
+}
+
+export function isSafeNextImageSrc(src: string | null | undefined): boolean {
+  if (!src) return false;
+  if (src.startsWith("/") && !src.startsWith("//")) return true;
+  try {
+    const parsed = new URL(src);
+    if (
+      parsed.protocol !== "https:" ||
+      parsed.port !== "" ||
+      parsed.username !== "" ||
+      parsed.password !== ""
+    ) {
+      return false;
+    }
+    return (
+      ALLOWED_IMAGE_HOSTS.has(parsed.hostname) ||
+      (!parsed.hostname.startsWith(".") && parsed.hostname.endsWith(".cloudinary.com"))
+    );
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Garante que um redirect vindo da URL aponte para uma rota interna,
  * evitando open-redirect (ex.: ?redirect=https://evil.com ou //evil.com).
@@ -60,7 +94,13 @@ export function safeRedirect(target: string | null | undefined, fallback = "/") 
   }
   try {
     const parsed = new URL(trimmed, "http://localhost");
-    if (parsed.origin !== "http://localhost") return fallback;
+    if (
+      parsed.origin !== "http://localhost" ||
+      !parsed.pathname.startsWith("/") ||
+      parsed.pathname.startsWith("//")
+    ) {
+      return fallback;
+    }
     return `${parsed.pathname}${parsed.search}${parsed.hash}`;
   } catch {
     return fallback;

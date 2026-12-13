@@ -43,7 +43,10 @@ export async function clientGoogleLogin(credential: string) {
 }
 
 export async function clientDemoLogin() {
-  const res = await fetch("/api/auth/demo", { method: "POST" });
+  const res = await fetch("/api/auth/demo", {
+    method: "POST",
+    headers: { "X-Requested-With": "fetch" },
+  });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     throw new Error(body.error || "Erro ao entrar como visitante demo");

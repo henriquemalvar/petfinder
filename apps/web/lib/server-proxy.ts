@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { API_URL } from "@/lib/utils";
+import { clientIpHeaders } from "@/lib/server-auth-proxy";
 
 type ProxyInit = {
   method?: string;
@@ -8,6 +9,7 @@ type ProxyInit = {
   formData?: FormData;
   requireAuth?: boolean;
   cache?: RequestCache;
+  request?: NextRequest;
 };
 
 type ProxyOptions = ProxyInit & {
@@ -17,15 +19,34 @@ type ProxyOptions = ProxyInit & {
 
 export class Unauthorized extends Error {}
 
+export async function parseJsonBody(
+  request: NextRequest,
+): Promise<{ ok: true; data: unknown } | { ok: false; response: NextResponse }> {
+  try {
+    return { ok: true, data: await request.json() };
+  } catch {
+    return {
+      ok: false,
+      response: NextResponse.json({ error: "Corpo da requisição inválido." }, { status: 400 }),
+    };
+  }
+}
+
+export function invalidIdResponse(): NextResponse {
+  return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
+}
+
 export async function forward(path: string, init: ProxyInit = {}): Promise<Response> {
-  const { method = "GET", body, formData, requireAuth = false, cache } = init;
+  const { method = "GET", body, formData, requireAuth = false, cache, request } = init;
   const token = (await cookies()).get("token")?.value;
 
   if (requireAuth && !token) {
     throw new Unauthorized();
   }
 
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = {
+    ...(request ? clientIpHeaders(request) : {}),
+  };
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }

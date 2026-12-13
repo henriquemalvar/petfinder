@@ -10,7 +10,7 @@ import { MapWrapper } from "@/components/map/MapWrapper";
 import { MapLegend } from "@/components/map/MapLegend";
 import { StatusChip } from "@/components/pets/StatusChip";
 import { isDemoPost } from "@/lib/mock-posts";
-import { cn, POST_TYPE_LABEL, timeAgo } from "@/lib/utils";
+import { cn, isSafeNextImageSrc, POST_TYPE_LABEL, timeAgo } from "@/lib/utils";
 import { PIN_CONFIG } from "@/lib/map-config";
 import { PIN_ICONS } from "@/lib/map-icons";
 import { Button } from "@/components/ui/button";
@@ -128,9 +128,9 @@ export function MapPageClient({ initialPosts, isDemo = false }: MapPageClientPro
 
         <div ref={listRef} className="flex-1 overflow-y-auto p-3 space-y-2">
           {filtered.map((post) => {
-            const image =
-              post.pet.image ||
-              "https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?w=120&h=120&fit=crop";
+            const image = isSafeNextImageSrc(post.pet.image)
+              ? post.pet.image!
+              : "https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?w=120&h=120&fit=crop";
             const isSelected = post.id === selectedPostId;
             const hasCoords = post.pet.latitude != null && post.pet.longitude != null;
             const PinIcon = PIN_ICONS[post.type];
@@ -144,7 +144,11 @@ export function MapPageClient({ initialPosts, isDemo = false }: MapPageClientPro
                 data-post-id={post.id}
                 onClick={() => hasCoords && handleSelectPost(post)}
                 onKeyDown={(e) => {
-                  if (hasCoords && (e.key === "Enter" || e.key === " ")) {
+                  if (
+                    e.target === e.currentTarget &&
+                    hasCoords &&
+                    (e.key === "Enter" || e.key === " ")
+                  ) {
                     e.preventDefault();
                     handleSelectPost(post);
                   }

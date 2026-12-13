@@ -32,7 +32,37 @@ export default function FindPetsPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
   const isFirstMount = useRef(true);
+  const lastSyncedQs = useRef<string>(
+    buildQuery({
+      type: parseTypeParam(searchParams.get("type")) === "ALL"
+        ? undefined
+        : parseTypeParam(searchParams.get("type")),
+      search: (searchParams.get("search") ?? "").trim() || undefined,
+      page: parsePageParam(searchParams.get("page")) > 1
+        ? parsePageParam(searchParams.get("page"))
+        : undefined,
+    }),
+  );
+
+  const searchParamsString = searchParams.toString();
+
+  useEffect(() => {
+    const nextType = parseTypeParam(searchParams.get("type"));
+    const nextSearch = searchParams.get("search") ?? "";
+    const nextPage = parsePageParam(searchParams.get("page"));
+    const currentQs = buildQuery({
+      type: nextType === "ALL" ? undefined : nextType,
+      search: nextSearch.trim() || undefined,
+      page: nextPage > 1 ? nextPage : undefined,
+    });
+    if (currentQs === lastSyncedQs.current) return;
+    lastSyncedQs.current = currentQs;
+    setActiveFilter(nextType);
+    setSearch(nextSearch);
+    setPage(nextPage);
+  }, [searchParams, searchParamsString]);
 
   const handleFilterChange = (next: PostType | "ALL") => {
     setActiveFilter(next);
@@ -82,6 +112,15 @@ export default function FindPetsPage() {
     isFirstMount.current = false;
 
     const timer = setTimeout(() => {
+      const nextQs = buildQuery({
+        type: activeFilter === "ALL" ? undefined : activeFilter,
+        search: search.trim() || undefined,
+        page: page > 1 ? page : undefined,
+      });
+      if (nextQs !== lastSyncedQs.current) {
+        lastSyncedQs.current = nextQs;
+        router.replace(`/find-pets${nextQs}`, { scroll: false });
+      }
       void fetchPosts(controller.signal);
     }, delay);
 
@@ -89,16 +128,7 @@ export default function FindPetsPage() {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [fetchPosts]);
-
-  useEffect(() => {
-    const nextQs = buildQuery({
-      type: activeFilter === "ALL" ? undefined : activeFilter,
-      search: search.trim() || undefined,
-      page: page > 1 ? page : undefined,
-    });
-    router.replace(`/find-pets${nextQs}`, { scroll: false });
-  }, [activeFilter, search, page, router]);
+  }, [activeFilter, search, page, retryKey, fetchPosts, router]);
 
   return (
     <div className="page-container py-8">
@@ -127,7 +157,7 @@ export default function FindPetsPage() {
           ) : error ? (
             <div className="rounded-2xl border border-dashed border-destructive/40 p-12 text-center space-y-4">
               <p className="text-muted-foreground">{error}</p>
-              <Button variant="outline" onClick={() => void fetchPosts()}>
+              <Button variant="outline" onClick={() => setRetryKey((k) => k + 1)}>
                 Tentar novamente
               </Button>
             </div>

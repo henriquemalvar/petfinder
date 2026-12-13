@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { buildQuery, formatPetType, safeRedirect } from "../utils";
+import {
+  buildQuery,
+  formatPetType,
+  isSafeNextImageSrc,
+  isValidUuid,
+  safeRedirect,
+} from "../utils";
 
 describe("formatPetType", () => {
   it("traduz espécies em inglês do seed para português", () => {
@@ -20,12 +26,32 @@ describe("safeRedirect", () => {
     expect(safeRedirect("/profile")).toBe("/profile");
   });
 
-  it("rejeita URLs externas, protocol-relative e barras invertidas", () => {
+  it("rejeita URLs externas, protocol-relative, barras invertidas e dot-segments normalizados", () => {
     expect(safeRedirect("https://evil.com")).toBe("/");
     expect(safeRedirect("//evil.com/path")).toBe("/");
     expect(safeRedirect("/\\evil.com")).toBe("/");
     expect(safeRedirect("  //evil.com")).toBe("/");
+    expect(safeRedirect("/.//evil.com")).toBe("/");
+    expect(safeRedirect("/..//evil.com")).toBe("/");
+    expect(safeRedirect("/a/..//evil.com")).toBe("/");
     expect(safeRedirect(null, "/home")).toBe("/home");
+  });
+});
+
+describe("isValidUuid e isSafeNextImageSrc", () => {
+  it("valida UUIDs estritamente e rejeita dot-segments", () => {
+    expect(isValidUuid("123e4567-e89b-12d3-a456-426614174000")).toBe(true);
+    expect(isValidUuid("..")).toBe(false);
+    expect(isValidUuid("../posts")).toBe(false);
+  });
+
+  it("aceita apenas hosts de imagem permitidos no next.config sem porta ou credenciais", () => {
+    expect(isSafeNextImageSrc("https://res.cloudinary.com/demo/image/upload/v1/petfinder/a.jpg")).toBe(true);
+    expect(isSafeNextImageSrc("https://images.unsplash.com/photo-1")).toBe(true);
+    expect(isSafeNextImageSrc("https://example.com/evil.jpg")).toBe(false);
+    expect(isSafeNextImageSrc("http://res.cloudinary.com/a.jpg")).toBe(false);
+    expect(isSafeNextImageSrc("https://images.unsplash.com:8443/photo-1")).toBe(false);
+    expect(isSafeNextImageSrc("https://.cloudinary.com/a.jpg")).toBe(false);
   });
 });
 

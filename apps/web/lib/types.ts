@@ -58,7 +58,7 @@ export interface ApiComment {
 
 export interface AuthResponse {
   user: ApiUser;
-  token: string;
+  token?: string;
 }
 
 export interface PostFilters {

@@ -41,6 +41,7 @@ export function GoogleSignInButton({ redirect }: GoogleSignInButtonProps) {
   const router = useRouter();
   const { resolvedTheme } = useTheme();
   const buttonRef = useRef<HTMLDivElement>(null);
+  const initializedRef = useRef(false);
 
   const handleCredential = useCallback(
     async (response: GoogleCredentialResponse) => {
@@ -56,25 +57,36 @@ export function GoogleSignInButton({ redirect }: GoogleSignInButtonProps) {
     [redirect, router],
   );
 
+  const callbackRef = useRef(handleCredential);
+  useEffect(() => {
+    callbackRef.current = handleCredential;
+  }, [handleCredential]);
+
   const renderGoogleButton = useCallback(() => {
-    if (!GOOGLE_CLIENT_ID || !window.google || !buttonRef.current) return;
-    const containerWidth = buttonRef.current.parentElement?.clientWidth ?? 328;
-    const buttonWidth = Math.max(220, Math.min(containerWidth, 328));
+    const googleId = window.google?.accounts?.id;
+    if (!GOOGLE_CLIENT_ID || !googleId || !buttonRef.current) return;
+    if (!initializedRef.current) {
+      googleId.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: (response) => {
+          void callbackRef.current(response);
+        },
+      });
+      initializedRef.current = true;
+    }
+    const measuredWidth = buttonRef.current.parentElement?.clientWidth || 328;
+    const buttonWidth = Math.max(220, Math.min(measuredWidth, 328));
     buttonRef.current.innerHTML = "";
-    window.google.accounts.id.initialize({
-      client_id: GOOGLE_CLIENT_ID,
-      callback: handleCredential,
-    });
-    window.google.accounts.id.renderButton(buttonRef.current, {
+    googleId.renderButton(buttonRef.current, {
       theme: resolvedTheme === "dark" ? "filled_black" : "outline",
       size: "large",
       width: buttonWidth,
       text: "continue_with",
     });
-  }, [handleCredential, resolvedTheme]);
+  }, [resolvedTheme]);
 
   useEffect(() => {
-    if (window.google) renderGoogleButton();
+    if (window.google?.accounts?.id) renderGoogleButton();
   }, [renderGoogleButton]);
 
   if (!GOOGLE_CLIENT_ID) return null;

@@ -1,16 +1,28 @@
 import { NextRequest, NextResponse } from "next/server";
-import { forward, proxy, toNextResponse, Unauthorized } from "@/lib/server-proxy";
+import {
+  forward,
+  invalidIdResponse,
+  parseJsonBody,
+  proxy,
+  toNextResponse,
+  Unauthorized,
+} from "@/lib/server-proxy";
 import { endSession } from "@/lib/server-session";
+import { isValidUuid } from "@/lib/utils";
 
 export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ): Promise<NextResponse> {
   const { id } = await params;
+  if (!isValidUuid(id)) return invalidIdResponse();
+  const parsed = await parseJsonBody(request);
+  if (!parsed.ok) return parsed.response;
   return proxy(`/api/users/${encodeURIComponent(id)}`, {
     method: "PUT",
     requireAuth: true,
-    body: await request.json(),
+    request,
+    body: parsed.data,
   });
 }
 
@@ -19,12 +31,14 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ): Promise<NextResponse> {
   const { id } = await params;
+  if (!isValidUuid(id)) return invalidIdResponse();
   const body = await request.json().catch(() => ({}));
 
   try {
     const res = await forward(`/api/users/${encodeURIComponent(id)}`, {
       method: "DELETE",
       requireAuth: true,
+      request,
       body,
     });
 

@@ -8,7 +8,23 @@ export async function GET(): Promise<NextResponse> {
   return NextResponse.json({ enabled: Boolean(demoCredentials()) });
 }
 
+function isSameOriginPost(request: NextRequest): boolean {
+  const secFetchSite = request.headers.get("sec-fetch-site");
+  if (secFetchSite && secFetchSite !== "same-origin" && secFetchSite !== "none") {
+    return false;
+  }
+  const origin = request.headers.get("origin");
+  if (origin && origin !== request.nextUrl.origin) {
+    return false;
+  }
+  return request.headers.get("x-requested-with") === "fetch" || secFetchSite === "same-origin";
+}
+
 export async function POST(request: NextRequest): Promise<NextResponse> {
+  if (!isSameOriginPost(request)) {
+    return NextResponse.json({ error: "Origem não autorizada." }, { status: 403 });
+  }
+
   const creds = demoCredentials();
   if (!creds) {
     return NextResponse.json({ error: "Conta demo não configurada." }, { status: 404 });

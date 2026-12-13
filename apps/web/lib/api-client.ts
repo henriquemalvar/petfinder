@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { cookies } from "next/headers";
-import { API_URL, buildQuery } from "./utils";
+import { API_URL, buildQuery, isValidUuid } from "./utils";
 import type {
   ApiComment,
   ApiPost,
@@ -76,7 +76,7 @@ export const getAuthUser = cache(async (): Promise<ApiUser | null> => {
     const payload = JSON.parse(
       Buffer.from(parts[1], "base64url").toString("utf-8"),
     ) as { id?: string };
-    if (!payload.id) return null;
+    if (!payload.id || !isValidUuid(payload.id)) return null;
     return await apiFetch<ApiUser>(`/api/users/${encodeURIComponent(payload.id)}`);
   } catch {
     return null;

@@ -16,8 +16,22 @@ import { UploadTooLarge } from "@/lib/image-upload";
 
 const VALID_POST_TYPES = new Set<PostType>(["LOST", "FOUND", "ADOPTION"]);
 
+const ALLOWED_DROP_MIMES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+]);
+
 function parseInitialPostType(raw: string | null): PostType {
   return raw && VALID_POST_TYPES.has(raw as PostType) ? (raw as PostType) : "LOST";
+}
+
+function parseCoord(raw: string, min: number, max: number): number | undefined {
+  if (!raw.trim()) return undefined;
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed) || parsed < min || parsed > max) return undefined;
+  return parsed;
 }
 
 const STEPS = [
@@ -121,11 +135,12 @@ function PostWizardContent() {
     },
     whatsapp: "",
     instagram: "",
-    contactPreference: "WHATSAPP",
     sharePhonePublicly: true,
   });
 
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [latInput, setLatInput] = useState("");
+  const [lngInput, setLngInput] = useState("");
 
   useEffect(() => {
     return () => {
@@ -188,8 +203,12 @@ function PostWizardContent() {
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        updatePet("latitude", Number(pos.coords.latitude.toFixed(6)));
-        updatePet("longitude", Number(pos.coords.longitude.toFixed(6)));
+        const lat = Number(pos.coords.latitude.toFixed(6));
+        const lng = Number(pos.coords.longitude.toFixed(6));
+        updatePet("latitude", lat);
+        updatePet("longitude", lng);
+        setLatInput(String(lat));
+        setLngInput(String(lng));
         toast.success("Coordenadas preenchidas!");
         setLocating(false);
       },
@@ -208,10 +227,16 @@ function PostWizardContent() {
     }
     setLoading(true);
     try {
+      const whatsappValue =
+        form.sharePhonePublicly === false ? undefined : form.whatsapp?.trim() || undefined;
+      const instagramValue = form.instagram?.trim() || undefined;
+      const derivedPreference =
+        form.sharePhonePublicly === false && instagramValue ? "INSTAGRAM" : undefined;
       const payload: AnnouncementPayload = {
         ...form,
-        whatsapp: form.sharePhonePublicly === false ? undefined : form.whatsapp?.trim() || undefined,
-        instagram: form.instagram?.trim() || undefined,
+        whatsapp: whatsappValue,
+        instagram: instagramValue,
+        ...(derivedPreference ? { contactPreference: derivedPreference } : {}),
       };
       const res = await fetch("/api/announcements", {
         method: "POST",
@@ -374,10 +399,14 @@ function PostWizardContent() {
             onDrop={(e) => {
               e.preventDefault();
               setDragging(false);
+              if (uploading) return;
               const file = e.dataTransfer.files?.[0];
-              if (file && file.type.startsWith("image/")) {
-                void processImageFile(file);
+              if (!file) return;
+              if (!ALLOWED_DROP_MIMES.has(file.type)) {
+                toast.error("Envie uma imagem JPG, PNG, WebP ou GIF.");
+                return;
               }
+              void processImageFile(file);
             }}
             className={`mx-auto flex h-48 w-full max-w-sm items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed bg-muted transition-colors ${
               dragging ? "border-primary bg-primary/5" : "border-border"
@@ -441,6 +470,8 @@ function PostWizardContent() {
             longitude={form.pet.longitude}
             postType={form.type}
             onChange={(lat, lng) => {
+              setLatInput(String(lat));
+              setLngInput(String(lng));
               setForm((prev) => ({
                 ...prev,
                 pet: { ...prev.pet, latitude: lat, longitude: lng },
@@ -454,8 +485,13 @@ function PostWizardContent() {
                 id="lat"
                 type="number"
                 step="any"
-                value={form.pet.latitude ?? ""}
-                onChange={(e) => updatePet("latitude", e.target.value ? parseFloat(e.target.value) : undefined)}
+                min={-90}
+                max={90}
+                value={latInput}
+                onChange={(e) => {
+                  setLatInput(e.target.value);
+                  updatePet("latitude", parseCoord(e.target.value, -90, 90));
+                }}
                 className="mt-1 rounded-xl"
               />
             </div>
@@ -465,8 +501,13 @@ function PostWizardContent() {
                 id="lng"
                 type="number"
                 step="any"
-                value={form.pet.longitude ?? ""}
-                onChange={(e) => updatePet("longitude", e.target.value ? parseFloat(e.target.value) : undefined)}
+                min={-180}
+                max={180}
+                value={lngInput}
+                onChange={(e) => {
+                  setLngInput(e.target.value);
+                  updatePet("longitude", parseCoord(e.target.value, -180, 180));
+                }}
                 className="mt-1 rounded-xl"
               />
             </div>

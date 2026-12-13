@@ -36,18 +36,32 @@ function ThemeBaseLayer() {
 function MapClickHandler({ onChange }: { onChange: (lat: number, lng: number) => void }) {
   useMapEvents({
     click(e) {
-      onChange(Number(e.latlng.lat.toFixed(6)), Number(e.latlng.lng.toFixed(6)));
+      const wrapped = e.latlng.wrap();
+      onChange(Number(wrapped.lat.toFixed(6)), Number(wrapped.lng.toFixed(6)));
     },
   });
   return null;
+}
+
+function isValidCoords(latitude?: number, longitude?: number): latitude is number {
+  return (
+    typeof latitude === "number" &&
+    typeof longitude === "number" &&
+    Number.isFinite(latitude) &&
+    Number.isFinite(longitude) &&
+    latitude >= -90 &&
+    latitude <= 90 &&
+    longitude >= -180 &&
+    longitude <= 180
+  );
 }
 
 function RecenterOnCoords({ latitude, longitude }: { latitude?: number; longitude?: number }) {
   const map = useMap();
 
   useEffect(() => {
-    if (latitude == null || longitude == null) return;
-    map.setView([latitude, longitude], Math.max(map.getZoom(), 15), { animate: true });
+    if (!isValidCoords(latitude, longitude)) return;
+    map.panTo([latitude, longitude as number], { animate: true });
   }, [map, latitude, longitude]);
 
   return null;
@@ -59,8 +73,10 @@ export default function LocationPickerMapClient({
   postType,
   onChange,
 }: LocationPickerMapClientProps) {
-  const hasCoords = latitude != null && longitude != null;
-  const center: [number, number] = hasCoords ? [latitude, longitude] : DEFAULT_MAP_CENTER;
+  const hasCoords = isValidCoords(latitude, longitude);
+  const center: [number, number] = hasCoords
+    ? [latitude, longitude as number]
+    : DEFAULT_MAP_CENTER;
 
   const icon = useMemo(
     () =>
@@ -79,7 +95,7 @@ export default function LocationPickerMapClient({
         <ThemeBaseLayer />
         <MapClickHandler onChange={onChange} />
         <RecenterOnCoords latitude={latitude} longitude={longitude} />
-        {hasCoords && <Marker position={[latitude, longitude]} icon={icon} />}
+        {hasCoords && <Marker position={[latitude, longitude as number]} icon={icon} />}
       </MapContainer>
     </div>
   );
