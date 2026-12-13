@@ -84,6 +84,18 @@ describe('POST /api/auth/login', () => {
 
     expect(res.status).toBe(409);
   });
+
+  it('trata curingas de LIKE no email como caracteres literais', async () => {
+    await prisma.user.create({
+      data: { name: 'Conta Real', email: 'abc@petfinder.test', password: 'x' },
+    });
+
+    const res = await request(app)
+      .post('/api/auth/register')
+      .send({ name: 'Outra Pessoa', email: 'a_c@petfinder.test', password: 'senha123' });
+
+    expect(res.status).toBe(201);
+  });
 });
 
 describe('authMiddleware', () => {
