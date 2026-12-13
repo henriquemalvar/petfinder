@@ -3,11 +3,22 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Share2, MapPin, CheckCircle2, XCircle, User } from "lucide-react";
+import { useRouter } from "next/navigation";
+import {
+  Share2,
+  MapPin,
+  CheckCircle2,
+  XCircle,
+  User,
+  Pencil,
+  RotateCcw,
+  Trash2,
+} from "lucide-react";
 import type { ApiComment, ApiPost, PetGender, PetSize } from "@/lib/types";
 import { formatDate, formatPetType, POST_TYPE_LABEL } from "@/lib/utils";
 import { StatusChip } from "@/components/pets/StatusChip";
 import { ContactActions } from "@/components/pets/ContactActions";
+import { EditAnnouncementDialog } from "@/components/pets/EditAnnouncementDialog";
 import { MapWrapper } from "@/components/map/MapWrapper";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,20 +38,49 @@ const SIZE_LABEL: Record<PetSize, string> = {
 interface PetDetailClientProps {
   post: ApiPost;
   initialComments: ApiComment[];
+  currentUserId?: string | null;
 }
 
-export function PetDetailClient({ post, initialComments }: PetDetailClientProps) {
+export function PetDetailClient({
+  post,
+  initialComments,
+  currentUserId = null,
+}: PetDetailClientProps) {
+  const router = useRouter();
   const [comments, setComments] = useState(initialComments);
   const [text, setText] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [deletingCommentId, setDeletingCommentId] = useState<string | null>(null);
+  const [editOpen, setEditOpen] = useState(false);
+  const [updatingStatus, setUpdatingStatus] = useState(false);
 
   const image = post.pet.image || "https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?w=800&h=600&fit=crop";
   const inactive = post.status !== "ACTIVE";
   const isResolved = post.status === "RESOLVED";
+  const isOwner = Boolean(currentUserId && currentUserId === post.user.id);
   const resolvedBanner = isResolved
     ? "Este caso foi resolvido. O anúncio não está mais ativo."
     : "Este anúncio foi encerrado e não está mais ativo.";
   const hasCoords = post.pet.latitude != null && post.pet.longitude != null;
+
+  async function handleStatusToggle() {
+    const nextStatus = inactive ? "ACTIVE" : "RESOLVED";
+    setUpdatingStatus(true);
+    try {
+      const res = await fetch(`/api/posts/${encodeURIComponent(post.id)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      if (!res.ok) throw new Error();
+      toast.success(nextStatus === "RESOLVED" ? "Anúncio marcado como resolvido!" : "Anúncio reaberto!");
+      router.refresh();
+    } catch {
+      toast.error("Não foi possível atualizar o status do anúncio.");
+    } finally {
+      setUpdatingStatus(false);
+    }
+  }
 
   async function handleComment(e: React.FormEvent) {
     e.preventDefault();
@@ -69,6 +109,27 @@ export function PetDetailClient({ post, initialComments }: PetDetailClientProps)
       toast.error("Erro de conexão ao publicar comentário.");
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleDeleteComment(commentId: string) {
+    setDeletingCommentId(commentId);
+    try {
+      const res = await fetch(
+        `/api/posts/${encodeURIComponent(post.id)}/comments/${encodeURIComponent(commentId)}`,
+        { method: "DELETE" },
+      );
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        toast.error(body.error || "Não foi possível excluir o comentário.");
+        return;
+      }
+      setComments((prev) => prev.filter((c) => c.id !== commentId));
+      toast.success("Comentário removido.");
+    } catch {
+      toast.error("Erro de conexão ao excluir comentário.");
+    } finally {
+      setDeletingCommentId(null);
     }
   }
 
@@ -174,6 +235,41 @@ export function PetDetailClient({ post, initialComments }: PetDetailClientProps)
               Compartilhar
             </Button>
           </div>
+
+          {isOwner && (
+            <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="rounded-xl"
+                onClick={() => setEditOpen(true)}
+              >
+                <Pencil className="mr-1.5 h-4 w-4" />
+                Editar anúncio
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="rounded-xl"
+                disabled={updatingStatus}
+                onClick={handleStatusToggle}
+              >
+                {inactive ? (
+                  <>
+                    <RotateCcw className="mr-1.5 h-4 w-4" />
+                    Reabrir anúncio
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 className="mr-1.5 h-4 w-4" />
+                    Marcar como resolvido
+                  </>
+                )}
+              </Button>
+            </div>
+          )}
         </div>
       </div>
 
@@ -215,15 +311,37 @@ export function PetDetailClient({ post, initialComments }: PetDetailClientProps)
           </form>
         )}
         <div className="mt-6 space-y-4">
-          {comments.map((comment) => (
-            <article key={comment.id} className="rounded-xl border border-border bg-card p-4">
-              <div className="flex items-center gap-2">
-                <p className="font-medium text-sm">{comment.user.name}</p>
-                <span className="text-xs text-muted-foreground">{formatDate(comment.createdAt)}</span>
-              </div>
-              <p className="mt-2 text-sm text-muted-foreground">{comment.text}</p>
-            </article>
-          ))}
+          {comments.map((comment) => {
+            const canDelete = Boolean(
+              currentUserId && (comment.user.id === currentUserId || isOwner),
+            );
+            return (
+              <article key={comment.id} className="rounded-xl border border-border bg-card p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <p className="font-medium text-sm">{comment.user.name}</p>
+                    <span className="text-xs text-muted-foreground">
+                      {formatDate(comment.createdAt)}
+                    </span>
+                  </div>
+                  {canDelete && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                      aria-label="Excluir comentário"
+                      disabled={deletingCommentId === comment.id}
+                      onClick={() => void handleDeleteComment(comment.id)}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  )}
+                </div>
+                <p className="mt-2 text-sm text-muted-foreground">{comment.text}</p>
+              </article>
+            );
+          })}
           {comments.length === 0 && (
             <p className="text-sm text-muted-foreground">Nenhum avistamento ainda. Seja o primeiro!</p>
           )}
@@ -235,6 +353,10 @@ export function PetDetailClient({ post, initialComments }: PetDetailClientProps)
           <Link href="/find-pets">← Voltar para lista</Link>
         </Button>
       </div>
+
+      {isOwner && editOpen && (
+        <EditAnnouncementDialog post={post} open onOpenChange={setEditOpen} />
+      )}
     </div>
   );
 }

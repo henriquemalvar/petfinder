@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { AnnouncementPayload, PetGender, PetSize, PostType } from "@/lib/types";
 import { StepProgress } from "@/components/post/StepProgress";
+import { LocationPickerMap } from "@/components/map/LocationPickerMap";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -421,7 +422,7 @@ function PostWizardContent() {
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs text-muted-foreground">
-              Com coordenadas, o anúncio aparece no mapa e dispara alertas para vizinhos próximos.
+              Clique no mapa ou use sua localização para marcar o ponto exato e avisar vizinhos próximos.
             </p>
             <Button
               type="button"
@@ -435,6 +436,17 @@ function PostWizardContent() {
               {locating ? "Localizando..." : "Usar minha localização"}
             </Button>
           </div>
+          <LocationPickerMap
+            latitude={form.pet.latitude}
+            longitude={form.pet.longitude}
+            postType={form.type}
+            onChange={(lat, lng) => {
+              setForm((prev) => ({
+                ...prev,
+                pet: { ...prev.pet, latitude: lat, longitude: lng },
+              }));
+            }}
+          />
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <Label htmlFor="lat">Latitude (opcional)</Label>
