@@ -83,6 +83,7 @@ export class AnnouncementService {
         content: content ?? defaultContents[type as PostType],
         type: type as PostType,
         status: PostStatus.ACTIVE,
+        sharePhonePublicly: shouldSharePhone,
         userId,
       },
     });

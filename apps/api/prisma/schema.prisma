@@ -91,6 +91,7 @@ model Post {
   content   String
   type      PostType
   status    PostStatus  @default(ACTIVE)
+  sharePhonePublicly Boolean @default(true)
   createdAt DateTime    @default(now())
   updatedAt DateTime    @updatedAt
 

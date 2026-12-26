@@ -7,16 +7,18 @@ import { UserRepository } from '../repositories/UserRepository';
 import { CreatePostDTO, Paginated, Pagination, PostFilters, UpdatePostDTO } from '../types';
 import { NotificationService } from './NotificationService';
 
-function redactInactivePostContacts<T extends { status?: string; user?: { whatsapp?: string | null; instagram?: string | null } }>(
+function redactPrivateContacts<T extends { status?: string; sharePhonePublicly?: boolean; user?: { whatsapp?: string | null; instagram?: string | null } }>(
   post: T,
 ): T {
-  if (post.status === 'ACTIVE' || !post.user) return post;
+  if (!post.user) return post;
+  const isActive = post.status === 'ACTIVE';
+  const showWhatsapp = isActive && post.sharePhonePublicly !== false;
   return {
     ...post,
     user: {
       ...post.user,
-      whatsapp: null,
-      instagram: null,
+      whatsapp: showWhatsapp ? post.user.whatsapp : null,
+      instagram: isActive ? post.user.instagram : null,
     },
   };
 }
@@ -43,7 +45,7 @@ export class PostService {
     const result = await this.repository.findAll(pagination);
     return {
       ...result,
-      data: result.data.map(redactInactivePostContacts),
+      data: result.data.map(redactPrivateContacts),
     };
   }
 
@@ -51,7 +53,7 @@ export class PostService {
     const result = await this.repository.findAllWithFilters(filters);
     return {
       ...result,
-      posts: result.posts.map(redactInactivePostContacts),
+      posts: result.posts.map(redactPrivateContacts),
     };
   }
 
@@ -62,7 +64,7 @@ export class PostService {
       throw new AppError('Post não encontrado', StatusCodes.NOT_FOUND);
     }
 
-    return redactInactivePostContacts(post);
+    return redactPrivateContacts(post);
   }
 
   async create(data: CreatePostDTO): Promise<Post> {
@@ -122,7 +124,7 @@ export class PostService {
     const result = await this.repository.findByUserId(userId, pagination);
     return {
       ...result,
-      data: result.data.map(redactInactivePostContacts),
+      data: result.data.map(redactPrivateContacts),
     };
   }
 
@@ -130,7 +132,7 @@ export class PostService {
     const result = await this.repository.findByPetId(petId, pagination);
     return {
       ...result,
-      data: result.data.map(redactInactivePostContacts),
+      data: result.data.map(redactPrivateContacts),
     };
   }
 } 

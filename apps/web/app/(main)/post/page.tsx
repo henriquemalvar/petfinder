@@ -230,13 +230,10 @@ function PostWizardContent() {
       const whatsappValue =
         form.sharePhonePublicly === false ? undefined : form.whatsapp?.trim() || undefined;
       const instagramValue = form.instagram?.trim() || undefined;
-      const derivedPreference =
-        form.sharePhonePublicly === false && instagramValue ? "INSTAGRAM" : undefined;
       const payload: AnnouncementPayload = {
         ...form,
         whatsapp: whatsappValue,
         instagram: instagramValue,
-        ...(derivedPreference ? { contactPreference: derivedPreference } : {}),
       };
       const res = await fetch("/api/announcements", {
         method: "POST",

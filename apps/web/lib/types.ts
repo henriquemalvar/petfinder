@@ -36,6 +36,7 @@ export interface ApiPost {
   content: string;
   type: PostType;
   status: PostStatus;
+  sharePhonePublicly?: boolean;
   createdAt: string;
   pet: ApiPet;
   user: Omit<ApiUser, "email"> & { email?: string };

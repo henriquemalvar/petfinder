@@ -10,7 +10,8 @@ export const createPostSchema = z.object({
     content: z.string().trim().min(10, 'Conteúdo deve ter no mínimo 10 caracteres').max(5000),
     petId: z.string().uuid('ID de pet inválido'),
     type: postTypeEnum,
-    status: postStatusEnum.optional().default('ACTIVE')
+    status: postStatusEnum.optional().default('ACTIVE'),
+    sharePhonePublicly: z.boolean().optional()
   })
 });
 

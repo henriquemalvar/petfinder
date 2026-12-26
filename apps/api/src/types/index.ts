@@ -54,6 +54,7 @@ export type Post = {
   userId: string;
   type: PostType;
   status: PostStatus;
+  sharePhonePublicly: boolean;
   latitude: number | null;
   longitude: number | null;
   createdAt: Date;
@@ -102,6 +103,7 @@ export interface CreatePostDTO {
   type: PostType;
   location: string;
   status?: PostStatus;
+  sharePhonePublicly?: boolean;
 }
 
 // Tipos para atualização
@@ -140,6 +142,7 @@ export interface UpdatePostDTO {
   type?: PostType;
   location?: string;
   status?: PostStatus;
+  sharePhonePublicly?: boolean;
 }
 
 // Tipos para resposta (sem senha)
