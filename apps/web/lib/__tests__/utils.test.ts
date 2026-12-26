@@ -27,6 +27,14 @@ describe("safeRedirect", () => {
     expect(safeRedirect("  //evil.com")).toBe("/");
     expect(safeRedirect(null, "/home")).toBe("/home");
   });
+
+  it("rejeita caminhos que viram URL externa depois de normalizados", () => {
+    expect(safeRedirect("/.//evil.com")).toBe("/");
+    expect(safeRedirect("/..//evil.com")).toBe("/");
+    expect(safeRedirect("/a/..//evil.com")).toBe("/");
+    expect(safeRedirect("/%2e//evil.com")).toBe("/");
+    expect(safeRedirect("/./\\evil.com")).toBe("/");
+  });
 });
 
 describe("buildQuery", () => {
