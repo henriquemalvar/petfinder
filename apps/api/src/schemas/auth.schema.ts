@@ -1,10 +1,12 @@
 import { z } from 'zod';
 import { safeImageUrlSchema } from './url.schema';
 
+export const MAX_EXISTING_PASSWORD_LENGTH = 1024;
+
 export const loginSchema = z.object({
   body: z.object({
     email: z.string().trim().email('Email inválido').max(254),
-    password: z.string().min(6, 'A senha deve ter no mínimo 6 caracteres').max(72)
+    password: z.string().min(6, 'A senha deve ter no mínimo 6 caracteres').max(MAX_EXISTING_PASSWORD_LENGTH)
   })
 });
 

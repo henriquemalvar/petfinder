@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_EXISTING_PASSWORD_LENGTH } from './auth.schema';
 import { safeImageUrlSchema } from './url.schema';
 
 export const createUserSchema = z.object({
@@ -28,7 +29,7 @@ export const userIdParamSchema = z.object({
 
 export const changePasswordSchema = z.object({
   body: z.object({
-    currentPassword: z.string().min(1, 'Informe a senha atual').max(72),
+    currentPassword: z.string().min(1, 'Informe a senha atual').max(MAX_EXISTING_PASSWORD_LENGTH),
     newPassword: z.string().min(6, 'A nova senha deve ter no mínimo 6 caracteres').max(72)
   })
 });
@@ -36,7 +37,7 @@ export const changePasswordSchema = z.object({
 export const deleteUserSchema = z.object({
   body: z
     .object({
-      password: z.string().max(72).optional()
+      password: z.string().max(MAX_EXISTING_PASSWORD_LENGTH).optional()
     })
     .optional()
 });
