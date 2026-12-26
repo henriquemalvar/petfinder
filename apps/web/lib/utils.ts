@@ -60,7 +60,7 @@ export function safeRedirect(target: string | null | undefined, fallback = "/") 
   }
   try {
     const parsed = new URL(trimmed, "http://localhost");
-    if (parsed.origin !== "http://localhost") return fallback;
+    if (parsed.origin !== "http://localhost" || parsed.pathname.startsWith("//")) return fallback;
     return `${parsed.pathname}${parsed.search}${parsed.hash}`;
   } catch {
     return fallback;
