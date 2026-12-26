@@ -92,7 +92,7 @@ router.post('/', validate(createPetSchema), petController.create);
  *   get:
  *     tags:
  *       - Pets
- *     summary: Lista todos os pets
+ *     summary: Lista os pets do usuário autenticado
  *     security:
  *       - bearerAuth: []
  *     responses:
@@ -147,6 +147,8 @@ router.get('/', petController.findAll);
  *         description: Pet encontrado
  *       401:
  *         description: Não autorizado
+ *       403:
+ *         description: O pet pertence a outro usuário
  *       404:
  *         description: Pet não encontrado
  */
