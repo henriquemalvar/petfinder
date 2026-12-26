@@ -91,7 +91,7 @@ export default function LocationPickerMapClient({
 
   return (
     <div className="h-64 w-full overflow-hidden rounded-2xl border border-border">
-      <MapContainer center={center} zoom={hasCoords ? 15 : 12} className="h-full w-full">
+      <MapContainer center={center} zoom={hasCoords ? 15 : 12} className="z-0 h-full w-full">
         <ThemeBaseLayer />
         <MapClickHandler onChange={onChange} />
         <RecenterOnCoords latitude={latitude} longitude={longitude} />
