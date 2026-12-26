@@ -1,5 +1,6 @@
 import { PetGender, PetSize } from '@prisma/client';
 import { z } from 'zod';
+import { safeImageUrlSchema } from './url.schema';
 
 export const petGenderEnum = z.nativeEnum(PetGender);
 export const petSizeEnum = z.nativeEnum(PetSize);
@@ -16,11 +17,6 @@ export const petIdParamSchema = z.object({
   })
 });
 
-const httpUrlSchema = z
-  .string()
-  .url('URL inválida')
-  .refine((val) => val.startsWith('http://') || val.startsWith('https://'), 'URL deve usar http ou https');
-
 export const createPetSchema = z.object({
   body: z.object({
     name: z.string().trim().min(2, 'Nome deve ter no mínimo 2 caracteres').max(120),
@@ -29,7 +25,7 @@ export const createPetSchema = z.object({
     age: z.string().trim().min(1, 'Idade é obrigatória').max(40),
     gender: petGenderEnum,
     size: petSizeEnum,
-    image: httpUrlSchema.optional(),
+    image: safeImageUrlSchema.optional(),
     description: z.string().trim().min(10, 'Descrição deve ter no mínimo 10 caracteres').max(5000),
     castrated: z.boolean(),
     vaccinated: z.boolean(),

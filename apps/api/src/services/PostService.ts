@@ -7,6 +7,20 @@ import { UserRepository } from '../repositories/UserRepository';
 import { CreatePostDTO, Paginated, Pagination, PostFilters, UpdatePostDTO } from '../types';
 import { NotificationService } from './NotificationService';
 
+function redactInactivePostContacts<T extends { status?: string; user?: { whatsapp?: string | null; instagram?: string | null } }>(
+  post: T,
+): T {
+  if (post.status === 'ACTIVE' || !post.user) return post;
+  return {
+    ...post,
+    user: {
+      ...post.user,
+      whatsapp: null,
+      instagram: null,
+    },
+  };
+}
+
 export class PostService {
   private repository: PostRepository;
   private notificationService: NotificationService;
@@ -26,11 +40,19 @@ export class PostService {
   }
 
   async findAll(pagination?: Pagination): Promise<Paginated<Post>> {
-    return this.repository.findAll(pagination);
+    const result = await this.repository.findAll(pagination);
+    return {
+      ...result,
+      data: result.data.map(redactInactivePostContacts),
+    };
   }
 
   async findAllWithFilters(filters: PostFilters) {
-    return this.repository.findAllWithFilters(filters);
+    const result = await this.repository.findAllWithFilters(filters);
+    return {
+      ...result,
+      posts: result.posts.map(redactInactivePostContacts),
+    };
   }
 
   async findById(id: string): Promise<Post> {
@@ -40,7 +62,7 @@ export class PostService {
       throw new AppError('Post não encontrado', StatusCodes.NOT_FOUND);
     }
 
-    return post;
+    return redactInactivePostContacts(post);
   }
 
   async create(data: CreatePostDTO): Promise<Post> {
@@ -97,11 +119,18 @@ export class PostService {
       throw new AppError('Usuário não encontrado', StatusCodes.NOT_FOUND);
     }
 
-    // Busca os posts ordenados por data de criação (mais recentes primeiro)
-    return this.repository.findByUserId(userId, pagination);
+    const result = await this.repository.findByUserId(userId, pagination);
+    return {
+      ...result,
+      data: result.data.map(redactInactivePostContacts),
+    };
   }
 
   async findByPetId(petId: string, pagination?: Pagination): Promise<Paginated<Post>> {
-    return this.repository.findByPetId(petId, pagination);
+    const result = await this.repository.findByPetId(petId, pagination);
+    return {
+      ...result,
+      data: result.data.map(redactInactivePostContacts),
+    };
   }
 } 

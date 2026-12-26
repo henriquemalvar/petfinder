@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ApiPost } from "@/lib/types";
-import { timeAgo } from "@/lib/utils";
+import { isSafeNextImageSrc, timeAgo } from "@/lib/utils";
 import { StatusChip } from "./StatusChip";
 import { Card } from "@/components/ui/card";
 
@@ -11,7 +11,9 @@ interface PetCardProps {
 }
 
 export function PetCard({ post, variant = "default" }: PetCardProps) {
-  const image = post.pet.image || "https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?w=600&h=400&fit=crop";
+  const image = isSafeNextImageSrc(post.pet.image)
+    ? post.pet.image!
+    : "https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?w=600&h=400&fit=crop";
 
   return (
     <Link href={`/pets/${post.id}`}>

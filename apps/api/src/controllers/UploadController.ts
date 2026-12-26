@@ -9,14 +9,14 @@ export class UploadController {
     this.uploadService = new UploadService();
   }
 
-  upload = async (req: Request & { file?: Express.Multer.File }, res: Response, _next: NextFunction) => {
+  upload = async (req: Request & { file?: Express.Multer.File }, res: Response, next: NextFunction) => {
     try {
       if (!req.file) {
         res.status(StatusCodes.BAD_REQUEST).json({ error: 'Arquivo não enviado' });
         return;
       }
 
-      const url = await this.uploadService.uploadImage(req.file);
+      const url = await this.uploadService.uploadImage(req.file, req.user?.id);
 
       if (!url) {
         res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ error: 'Erro ao fazer upload do arquivo' });
@@ -24,8 +24,8 @@ export class UploadController {
       }
 
       res.status(StatusCodes.CREATED).json({ url });
-    } catch (_error) {
-      res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ error: 'Erro interno do servidor' });
+    } catch (error) {
+      next(error);
     }
   };
 }

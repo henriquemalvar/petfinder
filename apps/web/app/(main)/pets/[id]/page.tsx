@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ApiError, getComments, getPost } from "@/lib/api-client";
+import { ApiError, getAuthUser, getComments, getPost } from "@/lib/api-client";
 import { POST_TYPE_LABEL } from "@/lib/utils";
 import { PetDetailClient } from "./PetDetailClient";
 
@@ -47,11 +47,18 @@ export default async function PetDetailPage({ params }: PageProps) {
   const { id } = await params;
 
   try {
-    const [post, comments] = await Promise.all([
+    const [post, comments, authUser] = await Promise.all([
       getPost(id),
       getComments(id).catch(() => []),
+      getAuthUser().catch(() => null),
     ]);
-    return <PetDetailClient post={post} initialComments={comments} />;
+    return (
+      <PetDetailClient
+        post={post}
+        initialComments={comments}
+        currentUserId={authUser?.id ?? null}
+      />
+    );
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) {
       notFound();

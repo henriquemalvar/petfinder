@@ -2,7 +2,8 @@ import { Router } from 'express';
 import { UserController } from '../controllers/UserController';
 import { validate } from '../middlewares/validate';
 import { lockDemoAccount, lockDemoCredentials } from '../middlewares/demoAccount';
-import { changePasswordSchema, updateUserSchema } from '../schemas/user.schema';
+import { authLimiter } from '../middlewares/rateLimit';
+import { changePasswordSchema, deleteUserSchema, updateUserSchema } from '../schemas/user.schema';
 
 const router = Router();
 const userController = new UserController();
@@ -40,7 +41,7 @@ const userController = new UserController();
  *       401:
  *         description: Senha atual incorreta
  */
-router.post('/change-password', lockDemoAccount, validate(changePasswordSchema), userController.changePassword);
+router.post('/change-password', lockDemoAccount, authLimiter, validate(changePasswordSchema), userController.changePassword);
 
 /**
  * @swagger
@@ -146,6 +147,6 @@ router.put('/:id', lockDemoCredentials, validate(updateUserSchema), userControll
  *       404:
  *         description: Usuário não encontrado
  */
-router.delete('/:id', lockDemoAccount, userController.delete);
+router.delete('/:id', lockDemoAccount, authLimiter, validate(deleteUserSchema), userController.delete);
 
 export default router; 

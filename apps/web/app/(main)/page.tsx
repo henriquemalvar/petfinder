@@ -13,7 +13,6 @@ import { getPosts } from "@/lib/api-client";
 import { withDemoMapPosts } from "@/lib/mock-posts";
 import { PetCard } from "@/components/pets/PetCard";
 import { MapWrapper } from "@/components/map/MapWrapper";
-import { AdBanner } from "@/components/ads/AdBanner";
 import { Button } from "@/components/ui/button";
 
 const features = [
@@ -57,17 +56,15 @@ export default async function HomePage() {
               Reporte pets perdidos, encontre achados e conecte-se com adoções na sua comunidade.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <Link href="/map">
-                <Button size="lg" className="rounded-xl">
+              <Button asChild size="lg" className="rounded-xl">
+                <Link href="/map">
                   <Search className="mr-2 h-4 w-4" />
                   Buscar no mapa
-                </Button>
-              </Link>
-              <Link href="/post">
-                <Button size="lg" variant="outline" className="rounded-xl">
-                  Publicar anúncio
-                </Button>
-              </Link>
+                </Link>
+              </Button>
+              <Button asChild size="lg" variant="outline" className="rounded-xl">
+                <Link href="/post">Publicar anúncio</Link>
+              </Button>
             </div>
           </div>
         </div>
@@ -125,15 +122,11 @@ export default async function HomePage() {
         ) : (
           <div className="rounded-2xl border border-dashed border-border p-12 text-center">
             <p className="text-muted-foreground">Nenhum alerta no momento. Seja o primeiro a publicar!</p>
-            <Link href="/post" className="mt-4 inline-block">
-              <Button>Publicar anúncio</Button>
-            </Link>
+            <Button asChild className="mt-4">
+              <Link href="/post">Publicar anúncio</Link>
+            </Button>
           </div>
         )}
-      </section>
-
-      <section className="page-container py-12">
-        <AdBanner />
       </section>
 
       <section className="page-container py-12">

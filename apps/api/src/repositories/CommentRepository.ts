@@ -35,4 +35,16 @@ export class CommentRepository {
       }
     });
   }
+
+  async findById(id: string) {
+    return this.prisma.comment.findUnique({
+      where: { id }
+    });
+  }
+
+  async delete(id: string): Promise<void> {
+    await this.prisma.comment.delete({
+      where: { id }
+    });
+  }
 }

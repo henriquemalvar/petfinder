@@ -3,12 +3,18 @@ import { StatusCodes } from 'http-status-codes';
 import { AppError } from '../errors/AppError';
 import { UserRepository } from '../repositories/UserRepository';
 import { CreateUserDTO, UpdateUserDTO, UserResponse } from '../types';
+import { UploadService } from './UploadService';
 
 export class UserService {
   private repository: UserRepository;
+  private uploadService: UploadService;
 
-  constructor(repository: UserRepository = new UserRepository()) {
+  constructor(
+    repository: UserRepository = new UserRepository(),
+    uploadService: UploadService = new UploadService()
+  ) {
     this.repository = repository;
+    this.uploadService = uploadService;
   }
 
   async findAll(): Promise<UserResponse[]> {
@@ -38,8 +44,8 @@ export class UserService {
     return userWithoutPassword;
   }
 
-  async findById(id: string, requesterId?: string): Promise<UserResponse> {
-    if (requesterId && id !== requesterId) {
+  async findById(id: string, requesterId: string): Promise<UserResponse> {
+    if (!requesterId || id !== requesterId) {
       throw new AppError('Você não tem permissão para acessar esta conta', StatusCodes.FORBIDDEN);
     }
 
@@ -77,6 +83,11 @@ export class UserService {
     }
 
     const updatedUser = await this.repository.update(id, updateData);
+
+    if (user.avatar && updateData.avatar && updateData.avatar !== user.avatar) {
+      await this.uploadService.deleteOwnedImageByUrl(user.avatar, requesterId);
+    }
+
     const { password, ...userWithoutPassword } = updatedUser;
     return userWithoutPassword;
   }
@@ -95,7 +106,7 @@ export class UserService {
     // Conta criada só via Google não tem senha para conferir.
     if (!user.password) {
       throw new AppError(
-        'Sua conta usa login com Google. Use "esqueci minha senha" para definir uma senha.',
+        'Sua conta usa login com Google e não possui senha cadastrada.',
         StatusCodes.BAD_REQUEST,
       );
     }
@@ -135,5 +146,9 @@ export class UserService {
     }
 
     await this.repository.delete(id);
+
+    if (user.avatar) {
+      await this.uploadService.deleteOwnedImageByUrl(user.avatar, requesterId);
+    }
   }
 } 

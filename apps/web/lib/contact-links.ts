@@ -11,7 +11,7 @@ export function normalizeInstagramUrl(handle: string): string | null {
     .trim()
     .replace(/^https?:\/\/(www\.)?instagram\.com\//i, "")
     .replace(/^@/, "")
-    .replace(/\/.*$/, "");
+    .replace(/[/?#].*$/, "");
   if (!cleaned) return null;
   return `https://instagram.com/${encodeURIComponent(cleaned)}`;
 }

@@ -10,7 +10,7 @@ import { MapWrapper } from "@/components/map/MapWrapper";
 import { MapLegend } from "@/components/map/MapLegend";
 import { StatusChip } from "@/components/pets/StatusChip";
 import { isDemoPost } from "@/lib/mock-posts";
-import { cn, POST_TYPE_LABEL, timeAgo } from "@/lib/utils";
+import { cn, isSafeNextImageSrc, POST_TYPE_LABEL, timeAgo } from "@/lib/utils";
 import { PIN_CONFIG } from "@/lib/map-config";
 import { PIN_ICONS } from "@/lib/map-icons";
 import { Button } from "@/components/ui/button";
@@ -68,8 +68,8 @@ export function MapPageClient({ initialPosts, isDemo = false }: MapPageClientPro
   }
 
   return (
-    <div className="flex h-[calc(100vh-5rem)] flex-col lg:flex-row">
-      <div className="relative min-h-[55vh] flex-1">
+    <div className="flex min-h-[calc(100vh-5rem)] flex-col lg:h-[calc(100vh-5rem)] lg:flex-row">
+      <div className="relative h-[55vh] w-full shrink-0 lg:h-full lg:flex-1">
         <MapWrapper
           posts={filtered}
           className="h-full rounded-none"
@@ -108,6 +108,7 @@ export function MapPageClient({ initialPosts, isDemo = false }: MapPageClientPro
               <button
                 key={f.value}
                 type="button"
+                aria-pressed={filter === f.value}
                 onClick={() => {
                   setFilter(f.value);
                   setSelectedPostId(null);
@@ -127,26 +128,37 @@ export function MapPageClient({ initialPosts, isDemo = false }: MapPageClientPro
 
         <div ref={listRef} className="flex-1 overflow-y-auto p-3 space-y-2">
           {filtered.map((post) => {
-            const image =
-              post.pet.image ||
-              "https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?w=120&h=120&fit=crop";
+            const image = isSafeNextImageSrc(post.pet.image)
+              ? post.pet.image!
+              : "https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?w=120&h=120&fit=crop";
             const isSelected = post.id === selectedPostId;
             const hasCoords = post.pet.latitude != null && post.pet.longitude != null;
             const PinIcon = PIN_ICONS[post.type];
 
             return (
-              <button
+              <div
                 key={post.id}
-                type="button"
+                role="button"
+                tabIndex={hasCoords ? 0 : -1}
+                aria-disabled={!hasCoords}
                 data-post-id={post.id}
                 onClick={() => hasCoords && handleSelectPost(post)}
-                disabled={!hasCoords}
+                onKeyDown={(e) => {
+                  if (
+                    e.target === e.currentTarget &&
+                    hasCoords &&
+                    (e.key === "Enter" || e.key === " ")
+                  ) {
+                    e.preventDefault();
+                    handleSelectPost(post);
+                  }
+                }}
                 className={cn(
                   "flex w-full gap-3 rounded-xl border p-3 text-left transition-all",
                   isSelected
                     ? "border-primary bg-primary/5 shadow-md ring-1 ring-primary/30"
                     : "border-border bg-background hover:border-primary/40 hover:shadow-sm",
-                  !hasCoords && "opacity-50 cursor-not-allowed",
+                  hasCoords ? "cursor-pointer" : "opacity-50 cursor-not-allowed",
                 )}
               >
                 <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg">
@@ -182,7 +194,7 @@ export function MapPageClient({ initialPosts, isDemo = false }: MapPageClientPro
                     </Link>
                   )}
                 </div>
-              </button>
+              </div>
             );
           })}
           {filtered.length === 0 && (

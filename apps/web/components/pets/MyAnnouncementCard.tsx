@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import type { ApiPost } from "@/lib/types";
-import { cn, POST_TYPE_COLORS, POST_TYPE_LABEL, timeAgo } from "@/lib/utils";
+import { cn, isSafeNextImageSrc, POST_TYPE_COLORS, POST_TYPE_LABEL, timeAgo } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
 import {
   DropdownMenu,
@@ -43,9 +43,9 @@ export function MyAnnouncementCard({ post }: MyAnnouncementCardProps) {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const image =
-    post.pet.image ||
-    "https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?w=600&h=400&fit=crop";
+  const image = isSafeNextImageSrc(post.pet.image)
+    ? post.pet.image!
+    : "https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?w=600&h=400&fit=crop";
   const resolved = post.status === "RESOLVED";
 
   async function setStatus(status: "RESOLVED" | "ACTIVE") {

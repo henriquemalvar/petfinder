@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -13,6 +13,7 @@ import { MyAnnouncementCard } from "@/components/pets/MyAnnouncementCard";
 import { AccountSecurity } from "@/components/profile/AccountSecurity";
 import { clientUpload } from "@/lib/client-api";
 import { UploadTooLarge } from "@/lib/image-upload";
+import { isSafeNextImageSrc } from "@/lib/utils";
 import type { ApiPost, ApiUser, PostsResponse } from "@/lib/types";
 
 interface ProfileClientProps {
@@ -47,6 +48,7 @@ export function ProfileClient({
     user.contactPreference === "INSTAGRAM" ? "INSTAGRAM" : "WHATSAPP",
   );
   const [avatar, setAvatar] = useState(user.avatar ?? "");
+  const [newAvatarUrl, setNewAvatarUrl] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
 
@@ -55,13 +57,49 @@ export function ProfileClient({
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(initialTotalPages);
   const [loadingMore, setLoadingMore] = useState(false);
+  const pageRef = useRef(1);
 
   useEffect(() => {
-    setPosts(initialPosts);
     setTotal(initialTotal);
     setTotalPages(initialTotalPages);
-    setPage(1);
-  }, [initialPosts, initialTotal, initialTotalPages]);
+
+    const loadedPages = pageRef.current;
+    if (loadedPages <= 1) {
+      setPosts(initialPosts);
+      return;
+    }
+
+    let cancelled = false;
+    void (async () => {
+      try {
+        const extraPages = await Promise.all(
+          Array.from({ length: loadedPages - 1 }, (_, i) =>
+            fetch(
+              `/api/posts?userId=${encodeURIComponent(user.id)}&page=${i + 2}&limit=${pageSize}`,
+            ).then((res) => (res.ok ? (res.json() as Promise<PostsResponse>) : null)),
+          ),
+        );
+        if (cancelled) return;
+        const merged: ApiPost[] = [...initialPosts];
+        const seen = new Set(merged.map((p) => p.id));
+        for (const chunk of extraPages) {
+          for (const item of chunk?.posts ?? []) {
+            if (!seen.has(item.id)) {
+              seen.add(item.id);
+              merged.push(item);
+            }
+          }
+        }
+        setPosts(merged);
+      } catch {
+        if (!cancelled) setPosts(initialPosts);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [initialPosts, initialTotal, initialTotalPages, pageSize, user.id]);
 
   async function handleLoadMore() {
     const nextPage = page + 1;
@@ -79,6 +117,7 @@ export function ProfileClient({
       });
       setTotal(data.total ?? total);
       setTotalPages(data.totalPages ?? totalPages);
+      pageRef.current = nextPage;
       setPage(nextPage);
     } catch {
       toast.error("Não foi possível carregar mais anúncios.");
@@ -94,6 +133,7 @@ export function ProfileClient({
     try {
       const { url } = await clientUpload(file);
       setAvatar(url);
+      setNewAvatarUrl(url);
       toast.success("Foto enviada! Clique em Salvar alterações para confirmar.");
     } catch (error) {
       toast.error(error instanceof UploadTooLarge ? error.message : "Erro ao enviar foto");
@@ -110,7 +150,7 @@ export function ProfileClient({
       // campo). avatar tem validação de URL na API, então só vai se houver,
       // senão uma string vazia quebra o update.
       const payload: Record<string, string> = { name, whatsapp, instagram, contactPreference };
-      if (avatar) payload.avatar = avatar;
+      if (newAvatarUrl) payload.avatar = newAvatarUrl;
 
       const res = await fetch(`/api/users/${encodeURIComponent(user.id)}`, {
         method: "PUT",
@@ -118,6 +158,7 @@ export function ProfileClient({
         body: JSON.stringify(payload),
       });
       if (!res.ok) throw new Error();
+      setNewAvatarUrl(null);
       toast.success("Perfil atualizado!");
       router.refresh();
     } catch {
@@ -137,7 +178,7 @@ export function ProfileClient({
           <div className="flex flex-col items-center gap-3">
             <div className="relative">
               <div className="flex h-24 w-24 items-center justify-center rounded-full bg-primary text-primary-foreground text-2xl font-bold overflow-hidden">
-                {avatar ? (
+                {isSafeNextImageSrc(avatar) ? (
                   <Image
                     src={avatar}
                     alt={name}

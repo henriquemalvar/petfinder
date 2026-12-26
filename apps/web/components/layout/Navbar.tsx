@@ -13,7 +13,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { cn } from "@/lib/utils";
+import { cn, isSafeNextImageSrc } from "@/lib/utils";
 import { clientLogout } from "@/lib/client-api";
 import { NotificationBell } from "./NotificationBell";
 import { PetFinderLogo } from "@/components/brand/PetFinderLogo";
@@ -95,9 +95,9 @@ export function Navbar({ user }: NavbarProps) {
                     aria-label="Menu do usuário"
                   >
                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground text-sm font-semibold overflow-hidden">
-                      {user.avatar ? (
+                      {isSafeNextImageSrc(user.avatar) ? (
                         <Image
-                          src={user.avatar}
+                          src={user.avatar!}
                           alt={user.name}
                           width={32}
                           height={32}

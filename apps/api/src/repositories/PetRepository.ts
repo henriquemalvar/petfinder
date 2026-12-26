@@ -12,29 +12,6 @@ export class PetRepository implements IRepository<PetResponse> {
     this.prisma = prisma;
   }
 
-  async findAll(pagination: Pagination = {}): Promise<Paginated<PetResponse>> {
-    const { page, limit, skip } = resolvePagination(pagination);
-    const [pets, total] = await Promise.all([
-      this.prisma.pet.findMany({
-        skip,
-        take: limit,
-        orderBy: { createdAt: 'desc' },
-        include: {
-          user: {
-            select: USER_SELECT
-          },
-          posts: {
-            orderBy: {
-              createdAt: 'desc'
-            }
-          }
-        }
-      }),
-      this.prisma.pet.count()
-    ]);
-    return buildPaginated(pets, total, page, limit);
-  }
-
   async findById(id: string): Promise<PetResponse | null> {
     const pet = await this.prisma.pet.findUnique({
       where: { id },
