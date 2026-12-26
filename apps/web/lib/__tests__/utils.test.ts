@@ -26,15 +26,20 @@ describe("safeRedirect", () => {
     expect(safeRedirect("/profile")).toBe("/profile");
   });
 
-  it("rejeita URLs externas, protocol-relative, barras invertidas e dot-segments normalizados", () => {
+  it("rejeita URLs externas, protocol-relative e barras invertidas", () => {
     expect(safeRedirect("https://evil.com")).toBe("/");
     expect(safeRedirect("//evil.com/path")).toBe("/");
     expect(safeRedirect("/\\evil.com")).toBe("/");
     expect(safeRedirect("  //evil.com")).toBe("/");
+    expect(safeRedirect(null, "/home")).toBe("/home");
+  });
+
+  it("rejeita caminhos que viram URL externa depois de normalizados", () => {
     expect(safeRedirect("/.//evil.com")).toBe("/");
     expect(safeRedirect("/..//evil.com")).toBe("/");
     expect(safeRedirect("/a/..//evil.com")).toBe("/");
-    expect(safeRedirect(null, "/home")).toBe("/home");
+    expect(safeRedirect("/%2e//evil.com")).toBe("/");
+    expect(safeRedirect("/./\\evil.com")).toBe("/");
   });
 });
 

@@ -1,6 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 import { Request } from 'express';
-import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 
 const DEFAULT_AUTH_MAX = 20;
 

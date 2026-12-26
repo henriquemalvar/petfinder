@@ -68,8 +68,8 @@ Todas as rotas (exceto login e registro) requerem um token JWT no header `Author
 
 ### Pets
 
-- `GET /api/pets` - Listar todos os pets
-- `GET /api/pets/:id` - Buscar pet por ID
+- `GET /api/pets` - Listar os pets do usuário autenticado
+- `GET /api/pets/:id` - Buscar um pet próprio por ID
 - `POST /api/pets` - Criar pet
 - `PUT /api/pets/:id` - Atualizar pet
 - `PATCH /api/pets/:id` - Atualizar pet parcialmente

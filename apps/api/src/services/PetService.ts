@@ -20,10 +20,6 @@ export class PetService {
     this.uploadService = uploadService;
   }
 
-  async findAll(pagination?: Pagination): Promise<Paginated<PetResponse>> {
-    return this.repository.findAll(pagination);
-  }
-
   async findById(id: string, requesterId: string): Promise<PetResponse> {
     const pet = await this.repository.findById(id);
 
@@ -31,7 +27,7 @@ export class PetService {
       throw new AppError('Pet não encontrado', StatusCodes.NOT_FOUND);
     }
 
-    if (!requesterId || pet.userId !== requesterId) {
+    if (pet.userId !== requesterId) {
       throw new AppError('Você não tem permissão para acessar este pet', StatusCodes.FORBIDDEN);
     }
 
