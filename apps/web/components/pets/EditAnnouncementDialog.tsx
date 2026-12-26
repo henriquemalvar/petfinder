@@ -39,6 +39,7 @@ export function EditAnnouncementDialog({
   const router = useRouter();
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [newImageUrl, setNewImageUrl] = useState<string | null>(null);
 
   const [type, setType] = useState<PostType>(post.type);
   const [content, setContent] = useState(post.content);
@@ -66,6 +67,7 @@ export function EditAnnouncementDialog({
     try {
       const { url } = await clientUpload(file);
       setPetField("image", url);
+      setNewImageUrl(url);
       toast.success("Foto atualizada!");
     } catch (error) {
       toast.error(error instanceof UploadTooLarge ? error.message : "Erro ao enviar foto");
@@ -89,7 +91,7 @@ export function EditAnnouncementDialog({
         vaccinated: pet.vaccinated,
       };
       // image tem validação de URL na API; só envia se houver.
-      if (pet.image) petPayload.image = pet.image;
+      if (newImageUrl) petPayload.image = newImageUrl;
 
       const petRes = await fetch(`/api/pets/${post.pet.id}`, {
         method: "PUT",
@@ -100,6 +102,7 @@ export function EditAnnouncementDialog({
         const body = await petRes.json().catch(() => ({}));
         throw new Error(body.errors?.[0]?.message || body.error || "Erro ao salvar o pet");
       }
+      setNewImageUrl(null);
 
       const postRes = await fetch(`/api/posts/${post.id}`, {
         method: "PATCH",

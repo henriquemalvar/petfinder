@@ -48,6 +48,7 @@ export function ProfileClient({
     user.contactPreference === "INSTAGRAM" ? "INSTAGRAM" : "WHATSAPP",
   );
   const [avatar, setAvatar] = useState(user.avatar ?? "");
+  const [newAvatarUrl, setNewAvatarUrl] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
 
@@ -132,6 +133,7 @@ export function ProfileClient({
     try {
       const { url } = await clientUpload(file);
       setAvatar(url);
+      setNewAvatarUrl(url);
       toast.success("Foto enviada! Clique em Salvar alterações para confirmar.");
     } catch (error) {
       toast.error(error instanceof UploadTooLarge ? error.message : "Erro ao enviar foto");
@@ -148,7 +150,7 @@ export function ProfileClient({
       // campo). avatar tem validação de URL na API, então só vai se houver,
       // senão uma string vazia quebra o update.
       const payload: Record<string, string> = { name, whatsapp, instagram, contactPreference };
-      if (avatar) payload.avatar = avatar;
+      if (newAvatarUrl) payload.avatar = newAvatarUrl;
 
       const res = await fetch(`/api/users/${encodeURIComponent(user.id)}`, {
         method: "PUT",
@@ -156,6 +158,7 @@ export function ProfileClient({
         body: JSON.stringify(payload),
       });
       if (!res.ok) throw new Error();
+      setNewAvatarUrl(null);
       toast.success("Perfil atualizado!");
       router.refresh();
     } catch {
