@@ -43,6 +43,8 @@ export function EditAnnouncementDialog({
 
   const [type, setType] = useState<PostType>(post.type);
   const [content, setContent] = useState(post.content);
+  const [changedPhoneSharing, setChangedPhoneSharing] = useState<boolean | null>(null);
+  const sharesPhone = changedPhoneSharing ?? post.sharePhonePublicly ?? true;
   const [pet, setPet] = useState({
     name: post.pet.name,
     type: formatPetType(post.pet.type),
@@ -107,7 +109,11 @@ export function EditAnnouncementDialog({
       const postRes = await fetch(`/api/posts/${post.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ type, content }),
+        body: JSON.stringify({
+          type,
+          content,
+          ...(changedPhoneSharing !== null && { sharePhonePublicly: changedPhoneSharing }),
+        }),
       });
       if (!postRes.ok) {
         const body = await postRes.json().catch(() => ({}));
@@ -267,6 +273,15 @@ export function EditAnnouncementDialog({
               Castrado
             </label>
           </div>
+
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={sharesPhone}
+              onChange={(e) => setChangedPhoneSharing(e.target.checked)}
+            />
+            Mostrar meu WhatsApp neste anúncio
+          </label>
 
           <div>
             <Label htmlFor="edit-photo" className="inline-block cursor-pointer">

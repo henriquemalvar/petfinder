@@ -54,7 +54,8 @@ export default function PrivacidadePage() {
           consigam falar com você. A localização é usada para posicionar o anúncio no mapa e
           para avisar quem está por perto quando um novo alerta aparece na região.</p>
         <p>Seu contato só aparece no anúncio no canal que você escolheu como preferido.
-          Se você não preencher WhatsApp nem Instagram, nenhum contato é exibido.</p>
+          Se você não preencher WhatsApp nem Instagram, nenhum contato é exibido.
+          Você também pode esconder o WhatsApp em um anúncio específico, sem tirá-lo do perfil.</p>
       </Section>
 
       <Section title="O que fica visível para outras pessoas">
