@@ -33,6 +33,9 @@ const postController = new PostController();
  *               content:
  *                 type: string
  *                 example: "Cachorro muito dócil e brincalhão, procura um lar"
+ *               sharePhonePublicly:
+ *                 type: boolean
+ *                 description: Mostra o WhatsApp do dono neste anúncio
  *               petId:
  *                 type: string
  *                 example: "123e4567-e89b-12d3-a456-426614174000"
@@ -163,6 +166,9 @@ router.get('/:id', postController.findById);
  *               content:
  *                 type: string
  *                 example: "Cachorro muito dócil e brincalhão, procura um lar"
+ *               sharePhonePublicly:
+ *                 type: boolean
+ *                 description: Mostra o WhatsApp do dono neste anúncio
  *               photos:
  *                 type: array
  *                 items:
@@ -208,6 +214,9 @@ router.put('/:id', authMiddleware, validate(updatePostSchema), postController.up
  *               content:
  *                 type: string
  *                 example: "Cachorro muito dócil e brincalhão, procura um lar"
+ *               sharePhonePublicly:
+ *                 type: boolean
+ *                 description: Mostra o WhatsApp do dono neste anúncio
  *               photos:
  *                 type: array
  *                 items:

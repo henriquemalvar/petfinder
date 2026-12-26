@@ -130,3 +130,73 @@ describe('POST /api/announcements', () => {
     expect(res.body.user).not.toHaveProperty('password');
   });
 });
+
+describe('privacidade do telefone no anúncio', () => {
+  async function registerUserWithPhone() {
+    const user = await registerUser();
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { whatsapp: '31911112222', instagram: '@ana', contactPreference: 'WHATSAPP' },
+    });
+    return user;
+  }
+
+  async function publicReadings(user: TestUser, post: { id: string; petId: string }) {
+    const [detail, list, byUser, byPet] = await Promise.all([
+      request(app).get(`/api/posts/${post.id}`),
+      request(app).get('/api/posts').query({ userId: user.id }),
+      request(app).get(`/api/posts/user/${user.id}`),
+      request(app).get(`/api/posts/pet/${post.petId}`),
+    ]);
+    return { detail, list, byUser, byPet };
+  }
+
+  it('não mostra em nenhuma leitura pública o número salvo no perfil', async () => {
+    const user = await registerUserWithPhone();
+    const { body: post } = await criarAnuncio(user, {
+      type: 'LOST',
+      pet: PET_BASE,
+      sharePhonePublicly: false,
+    });
+
+    for (const res of Object.values(await publicReadings(user, post))) {
+      expect(res.status).toBe(200);
+      expect(JSON.stringify(res.body)).toContain(post.id);
+      expect(JSON.stringify(res.body)).not.toContain('31911112222');
+      expect(JSON.stringify(res.body)).toContain('@ana');
+    }
+  });
+
+  it('mantém o número no perfil e nos outros anúncios', async () => {
+    const user = await registerUserWithPhone();
+    const { body: visible } = await criarAnuncio(user, { type: 'LOST', pet: PET_BASE });
+    await criarAnuncio(user, { type: 'LOST', pet: PET_BASE, sharePhonePublicly: false });
+
+    const saved = await prisma.user.findUnique({ where: { id: user.id } });
+    const res = await request(app).get(`/api/posts/${visible.id}`);
+
+    expect(saved?.whatsapp).toBe('31911112222');
+    expect(res.body.user.whatsapp).toBe('31911112222');
+  });
+
+  it('deixa o dono mudar a escolha depois, sem alterá-la em outras edições', async () => {
+    const user = await registerUserWithPhone();
+    const { body: post } = await criarAnuncio(user, { type: 'LOST', pet: PET_BASE });
+    const patch = (body: Record<string, unknown>) =>
+      request(app)
+        .patch(`/api/posts/${post.id}`)
+        .set('Authorization', `Bearer ${user.token}`)
+        .send(body);
+    const readWhatsapp = async () =>
+      (await request(app).get(`/api/posts/${post.id}`)).body.user.whatsapp;
+
+    await patch({ sharePhonePublicly: false });
+    expect(await readWhatsapp()).toBeNull();
+
+    await patch({ title: 'Rex ainda está perdido' });
+    expect(await readWhatsapp()).toBeNull();
+
+    await patch({ sharePhonePublicly: true });
+    expect(await readWhatsapp()).toBe('31911112222');
+  });
+});
