@@ -3,9 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MapContainer, Marker, Popup, useMap } from "react-leaflet";
 import L from "leaflet";
-import "@maplibre/maplibre-gl-leaflet";
 import Link from "next/link";
-import { useTheme } from "next-themes";
 import type { ApiPost } from "@/lib/types";
 import { POST_TYPE_LABEL, timeAgo } from "@/lib/utils";
 import {
@@ -13,12 +11,12 @@ import {
   DEFAULT_MAP_CENTER,
   getHeroCardOcclusionWidth,
   computeHeroTourTooltipPosition,
-  MAP_STYLES,
   PIN_CONFIG,
 } from "@/lib/map-config";
 import { isDemoPost } from "@/lib/mock-posts";
 import { HeroMapTour } from "./HeroMapTour";
 import { HeroTourOverlay } from "./HeroTourOverlay";
+import { ThemeBaseLayer } from "./ThemeBaseLayer";
 import "leaflet/dist/leaflet.css";
 import "maplibre-gl/dist/maplibre-gl.css";
 
@@ -30,22 +28,6 @@ function createPinIcon(type: ApiPost["type"], selected: boolean) {
     iconAnchor: [20, 20],
     popupAnchor: [0, -22],
   });
-}
-
-function ThemeBaseLayer() {
-  const map = useMap();
-  const { resolvedTheme } = useTheme();
-  const style = resolvedTheme === "dark" ? MAP_STYLES.dark : MAP_STYLES.light;
-
-  useEffect(() => {
-    const layer = L.maplibreGL({ style });
-    layer.addTo(map);
-    return () => {
-      map.removeLayer(layer);
-    };
-  }, [map, style]);
-
-  return null;
 }
 
 function FitBounds({
@@ -270,7 +252,7 @@ export default function MapClient({
         dragging={interactive}
         zoomControl={interactive}
       >
-        <ThemeBaseLayer />
+        <ThemeBaseLayer decorative={variant === "hero"} />
         {withCoords.length > 0 && <FitBounds posts={withCoords} variant={variant} />}
         <UserLocation location={userLocation} />
         {heroTour && (

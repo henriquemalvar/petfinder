@@ -3,10 +3,9 @@
 import { useEffect, useMemo } from "react";
 import { MapContainer, Marker, useMap, useMapEvents } from "react-leaflet";
 import L from "leaflet";
-import "@maplibre/maplibre-gl-leaflet";
-import { useTheme } from "next-themes";
 import type { PostType } from "@/lib/types";
-import { createPinHtml, DEFAULT_MAP_CENTER, MAP_STYLES } from "@/lib/map-config";
+import { createPinHtml, DEFAULT_MAP_CENTER } from "@/lib/map-config";
+import { ThemeBaseLayer } from "./ThemeBaseLayer";
 import "leaflet/dist/leaflet.css";
 import "maplibre-gl/dist/maplibre-gl.css";
 
@@ -15,22 +14,6 @@ interface LocationPickerMapClientProps {
   longitude?: number;
   postType: PostType;
   onChange: (lat: number, lng: number) => void;
-}
-
-function ThemeBaseLayer() {
-  const map = useMap();
-  const { resolvedTheme } = useTheme();
-  const style = resolvedTheme === "dark" ? MAP_STYLES.dark : MAP_STYLES.light;
-
-  useEffect(() => {
-    const layer = L.maplibreGL({ style });
-    layer.addTo(map);
-    return () => {
-      map.removeLayer(layer);
-    };
-  }, [map, style]);
-
-  return null;
 }
 
 function MapClickHandler({ onChange }: { onChange: (lat: number, lng: number) => void }) {
